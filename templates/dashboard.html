@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARIP — Autonomous Research Intelligence Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+<style>
+:root,[data-theme="light"]{
+  --bg:#f7f6f2;--surface:#f9f8f5;--surface-2:#fbfbf9;--surface-off:#edeae5;
+  --divider:#dcd9d5;--border:#d4d1ca;
+  --text:#28251d;--muted:#7a7974;--faint:#bab9b4;--inverse:#f9f8f4;
+  --primary:#01696f;--primary-h:#0c4e54;--primary-hl:#cedcd8;
+  --success:#437a22;--error:#a12c7b;--gold:#d19900;--blue:#006494;
+  --radius-sm:.375rem;--radius-md:.5rem;--radius-lg:.75rem;--radius-xl:1rem;--radius-full:9999px;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.06);--shadow-md:0 4px 12px rgba(0,0,0,.08);--shadow-lg:0 12px 32px rgba(0,0,0,.12);
+  --font-body:'Inter',sans-serif;--font-mono:'JetBrains Mono',monospace;
+  --text-xs:clamp(.75rem,.7rem + .25vw,.875rem);--text-sm:clamp(.875rem,.8rem + .35vw,1rem);
+  --text-base:clamp(1rem,.95rem + .25vw,1.125rem);--text-lg:clamp(1.125rem,1rem + .75vw,1.5rem);
+  --text-xl:clamp(1.5rem,1.2rem + 1.25vw,2.25rem);
+  --space-1:.25rem;--space-2:.5rem;--space-3:.75rem;--space-4:1rem;--space-5:1.25rem;
+  --space-6:1.5rem;--space-8:2rem;--space-10:2.5rem;--space-12:3rem;
+  --trans:180ms cubic-bezier(.16,1,.3,1);
+}
+[data-theme="dark"]{
+  --bg:#171614;--surface:#1c1b19;--surface-2:#201f1d;--surface-off:#22211f;
+  --divider:#262523;--border:#393836;
+  --text:#cdccca;--muted:#797876;--faint:#5a5957;--inverse:#2b2a28;
+  --primary:#4f98a3;--primary-h:#227f8b;--primary-hl:#313b3b;
+  --success:#6daa45;--error:#d163a7;--gold:#e8af34;--blue:#5591c7;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.2);--shadow-md:0 4px 12px rgba(0,0,0,.3);--shadow-lg:0 12px 32px rgba(0,0,0,.4);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-font-smoothing:antialiased;scroll-behavior:smooth}
+body{min-height:100dvh;font-family:var(--font-body);font-size:var(--text-sm);color:var(--text);background:var(--bg);display:grid;grid-template-columns:240px 1fr;grid-template-rows:auto 1fr}
+img,svg{display:block;max-width:100%}
+button{cursor:pointer;background:none;border:none;font:inherit;color:inherit}
+
+/* SIDEBAR */
+.sidebar{grid-row:1/-1;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:var(--space-6) var(--space-4)}
+.logo{display:flex;align-items:center;gap:var(--space-3);margin-bottom:var(--space-8)}
+.logo-icon{width:32px;height:32px;flex-shrink:0}
+.logo-text{font-size:var(--text-sm);font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.logo-sub{font-size:var(--text-xs);color:var(--muted);font-weight:400}
+.nav-label{font-size:var(--text-xs);color:var(--faint);font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:0 var(--space-2);margin-bottom:var(--space-2)}
+.nav-item{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-3);border-radius:var(--radius-md);color:var(--muted);font-size:var(--text-sm);cursor:pointer;transition:color var(--trans),background var(--trans);text-decoration:none;width:100%;border:none;background:none}
+.nav-item:hover{background:var(--surface-off);color:var(--text)}
+.nav-item.active{background:var(--primary-hl);color:var(--primary);font-weight:500}
+.nav-item i{flex-shrink:0;width:16px;height:16px}
+.sidebar-footer{margin-top:auto;padding-top:var(--space-6);border-top:1px solid var(--border)}
+.theme-toggle{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-3);color:var(--muted);font-size:var(--text-xs);cursor:pointer;border-radius:var(--radius-md);transition:color var(--trans),background var(--trans);width:100%;border:none;background:none}
+.theme-toggle:hover{background:var(--surface-off);color:var(--text)}
+
+/* TOPBAR */
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:var(--space-4) var(--space-8);display:flex;align-items:center;justify-content:space-between;gap:var(--space-4)}
+.topbar-title{font-size:var(--text-base);font-weight:600}
+.topbar-badge{font-size:var(--text-xs);background:var(--primary-hl);color:var(--primary);padding:var(--space-1) var(--space-3);border-radius:var(--radius-full);font-weight:500}
+.topbar-right{display:flex;align-items:center;gap:var(--space-3)}
+.btn{display:inline-flex;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-4);border-radius:var(--radius-md);font-size:var(--text-sm);font-weight:500;transition:background var(--trans),color var(--trans);white-space:nowrap;cursor:pointer;border:none}
+.btn-primary{background:var(--primary);color:var(--inverse)}
+.btn-primary:hover{background:var(--primary-h)}
+.btn-ghost{background:none;color:var(--muted);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--surface-off);color:var(--text)}
+
+/* MAIN */
+.main{overflow-y:auto;display:flex;flex-direction:column}
+.main-inner{padding:var(--space-8);display:flex;flex-direction:column;gap:var(--space-8);max-width:1200px;width:100%}
+
+/* INPUT SECTION */
+.research-input-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xl);padding:var(--space-8);box-shadow:var(--shadow-md)}
+.research-input-card h2{font-size:var(--text-lg);font-weight:600;margin-bottom:var(--space-2)}
+.research-input-card p{color:var(--muted);font-size:var(--text-sm);margin-bottom:var(--space-6);max-width:60ch}
+.input-row{display:flex;gap:var(--space-3)}
+.topic-input{flex:1;padding:var(--space-3) var(--space-4);border:1px solid var(--border);border-radius:var(--radius-md);background:var(--bg);color:var(--text);font-size:var(--text-sm);font-family:var(--font-body);outline:none;transition:border-color var(--trans),box-shadow var(--trans)}
+.topic-input:focus{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in oklab,var(--primary) 15%,transparent)}
+.topic-input::placeholder{color:var(--faint)}
+.example-chips{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-4)}
+.depth-selector{display:flex;gap:var(--space-2);margin-top:var(--space-4)}
+.depth-btn{flex:1;padding:var(--space-2) var(--space-3);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);color:var(--muted);font-family:var(--font-body);font-size:var(--text-xs);font-weight:600;cursor:pointer;text-align:center;transition:all var(--trans);line-height:1.5}
+.depth-btn:hover{border-color:var(--primary);color:var(--text)}
+.depth-btn.active{background:var(--primary-hl);border-color:var(--primary);color:var(--primary)}
+.depth-label{font-size:var(--text-xs);opacity:.65;display:block;font-weight:400;margin-top:2px}
+.chip{padding:var(--space-1) var(--space-3);border:1px solid var(--border);border-radius:var(--radius-full);font-size:var(--text-xs);color:var(--muted);cursor:pointer;transition:all var(--trans)}
+.chip:hover{border-color:var(--primary);color:var(--primary);background:var(--primary-hl)}
+
+/* LIVE SEARCH ANIMATION */
+.search-item{display:flex;align-items:center;gap:.75rem;padding:.5rem .75rem;background:var(--surface-off);border-radius:.5rem;animation:fadeSlideIn .35s ease forwards;font-size:.82rem}
+.search-item-icon{width:24px;height:24px;border-radius:.35rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:.7rem}
+.search-item-text{flex:1;color:var(--muted)}
+.search-item-status{font-size:.7rem;white-space:nowrap}
+.status-checking{color:var(--gold)}
+.status-done{color:var(--success)}
+@keyframes bounce{0%,100%{transform:translateY(0);opacity:.4}50%{transform:translateY(-4px);opacity:1}}
+@keyframes fadeSlideIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ACTIVE RESEARCH */
+#active-section{display:none}
+.section-title{font-size:var(--text-base);font-weight:600;margin-bottom:var(--space-4)}
+.section-sub{font-size:var(--text-xs);color:var(--muted)}
+
+/* TIMELINE */
+.timeline-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xl);padding:var(--space-6);box-shadow:var(--shadow-sm)}
+.timeline-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--space-5)}
+.timeline-list{display:flex;flex-direction:column;gap:0}
+.timeline-item{display:flex;align-items:flex-start;gap:var(--space-4);padding:var(--space-3) 0;position:relative}
+.timeline-item:not(:last-child)::after{content:'';position:absolute;left:15px;top:36px;bottom:0;width:2px;background:var(--divider)}
+.timeline-dot{width:32px;height:32px;border-radius:var(--radius-full);display:flex;align-items:center;justify-content:center;flex-shrink:0;z-index:1;font-size:13px}
+.dot-pending{background:var(--surface-off);color:var(--faint)}
+.dot-running{background:color-mix(in oklab,var(--gold) 15%,transparent);color:var(--gold)}
+.dot-completed{background:color-mix(in oklab,var(--success) 15%,transparent);color:var(--success)}
+.dot-warning{background:color-mix(in oklab,var(--error) 15%,transparent);color:var(--error)}
+.dot-failed{background:color-mix(in oklab,var(--error) 20%,transparent);color:var(--error)}
+.timeline-content{flex:1;padding-top:6px}
+.timeline-stage{font-size:var(--text-sm);font-weight:500}
+.timeline-msg{font-size:var(--text-xs);color:var(--muted);margin-top:2px}
+
+/* KPI CARDS */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-4)}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-5);box-shadow:var(--shadow-sm)}
+.kpi-label{font-size:var(--text-xs);color:var(--muted);margin-bottom:var(--space-2);font-weight:500;text-transform:uppercase;letter-spacing:.05em}
+.kpi-value{font-size:var(--text-xl);font-weight:700;font-variant-numeric:tabular-nums lining-nums;line-height:1}
+.kpi-sub{font-size:var(--text-xs);color:var(--muted);margin-top:var(--space-1)}
+.kpi-accent-primary .kpi-value{color:var(--primary)}
+.kpi-accent-success .kpi-value{color:var(--success)}
+.kpi-accent-gold .kpi-value{color:var(--gold)}
+.kpi-accent-blue .kpi-value{color:var(--blue)}
+
+/* INSIGHT CARDS */
+.insights-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:var(--space-4)}
+.insight-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-5);box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:var(--space-3)}
+.insight-tag{display:inline-flex;align-items:center;gap:var(--space-1);padding:var(--space-1) var(--space-2);border-radius:var(--radius-full);font-size:var(--text-xs);font-weight:500;background:var(--primary-hl);color:var(--primary);width:fit-content}
+.insight-text{font-size:var(--text-sm);line-height:1.6;color:var(--text)}
+
+/* CHARTS */
+.charts-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:var(--space-4)}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-5);box-shadow:var(--shadow-sm)}
+.chart-card h3{font-size:var(--text-sm);font-weight:600;margin-bottom:var(--space-4);color:var(--text)}
+.chart-card canvas{max-height:220px}
+
+/* SOURCE TABLE */
+.source-table-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-5);box-shadow:var(--shadow-sm)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:var(--text-xs);font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--border)}
+td{padding:var(--space-3);font-size:var(--text-xs);border-bottom:1px solid var(--divider);vertical-align:top}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--surface-off)}
+.badge{padding:2px var(--space-2);border-radius:var(--radius-full);font-size:11px;font-weight:500}
+.badge-green{background:color-mix(in oklab,var(--success) 15%,transparent);color:var(--success)}
+.badge-amber{background:color-mix(in oklab,var(--gold) 15%,transparent);color:var(--gold)}
+.badge-red{background:color-mix(in oklab,var(--error) 15%,transparent);color:var(--error)}
+
+/* CONFIDENCE */
+.confidence-bar-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-5);display:flex;flex-direction:column;gap:var(--space-3)}
+.conf-header{display:flex;justify-content:space-between;align-items:center}
+.conf-label{font-size:var(--text-sm);font-weight:600}
+.conf-score{font-size:var(--text-xl);font-weight:700;font-variant-numeric:tabular-nums;color:var(--primary)}
+.conf-track{height:8px;background:var(--surface-off);border-radius:var(--radius-full);overflow:hidden}
+.conf-fill{height:100%;background:var(--primary);border-radius:var(--radius-full);transition:width 1s cubic-bezier(.16,1,.3,1)}
+.conf-note{font-size:var(--text-xs);color:var(--muted)}
+
+/* COMPARE PANEL */
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-4)}
+.compare-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-5)}
+.compare-card h3{font-size:var(--text-sm);font-weight:600;margin-bottom:var(--space-3)}
+.compare-list{display:flex;flex-direction:column;gap:var(--space-2)}
+.compare-item{display:flex;align-items:flex-start;gap:var(--space-2);font-size:var(--text-xs);color:var(--text)}
+.compare-dot{width:6px;height:6px;border-radius:var(--radius-full);flex-shrink:0;margin-top:5px}
+.dot-green{background:var(--success)}
+.dot-red{background:var(--error)}
+
+/* FOLLOW-UP */
+.followup-grid{display:flex;flex-direction:column;gap:var(--space-2)}
+.followup-item{display:flex;align-items:center;justify-content:space-between;padding:var(--space-3) var(--space-4);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);font-size:var(--text-sm);cursor:pointer;transition:all var(--trans)}
+.followup-item:hover{border-color:var(--primary);background:var(--primary-hl);color:var(--primary)}
+
+/* STATUS BAR */
+.status-bar{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-5);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);font-size:var(--text-xs);color:var(--muted)}
+.status-dot{width:8px;height:8px;border-radius:var(--radius-full);flex-shrink:0}
+.status-running .status-dot{background:var(--gold);animation:pulse 1.2s ease-in-out infinite}
+.status-completed .status-dot{background:var(--success)}
+.status-failed .status-dot{background:var(--error)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.spin{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* HISTORY */
+.history-list{display:flex;flex-direction:column;gap:var(--space-2)}
+.history-item{display:flex;align-items:center;justify-content:space-between;padding:var(--space-3) var(--space-4);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);cursor:pointer;transition:all var(--trans)}
+.history-item:hover{border-color:var(--primary);background:var(--primary-hl)}
+.history-topic{font-size:var(--text-sm);font-weight:500}
+.history-meta{font-size:var(--text-xs);color:var(--muted)}
+
+/* EMPTY STATE */
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:var(--space-8);color:var(--muted);text-align:center;gap:var(--space-3)}
+.empty-state i{color:var(--faint);width:40px;height:40px}
+.empty-state p{font-size:var(--text-sm);max-width:32ch}
+
+/* SHIMMER */
+.shimmer{background:linear-gradient(90deg,var(--surface-off) 25%,var(--surface) 50%,var(--surface-off) 75%);background-size:200% 100%;animation:shimmer 1.5s ease-in-out infinite;border-radius:var(--radius-sm)}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+.skeleton-line{height:1em;margin-bottom:.5rem}
+.skeleton-line.short{width:40%}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  body{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .kpi-row{grid-template-columns:repeat(2,1fr)}
+  .charts-row{grid-template-columns:1fr}
+  .compare-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo">
+    <svg class="logo-icon" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="32" height="32" rx="8" fill="var(--primary)" opacity=".15"/>
+      <circle cx="16" cy="13" r="5" stroke="var(--primary)" stroke-width="2" fill="none"/>
+      <path d="M8 26c0-4.418 3.582-8 8-8s8 3.582 8 8" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" fill="none"/>
+      <path d="M22 8l2-2M10 8l-2-2M16 6V4" stroke="var(--primary)" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+    <div>
+      <div class="logo-text">ARIP</div>
+      <div class="logo-sub">Research Intelligence</div>
+    </div>
+  </div>
+  <div class="nav-label">Navigation</div>
+  <button class="nav-item active" onclick="showSection('dashboard')">
+    <i data-lucide="layout-dashboard"></i> Dashboard
+  </button>
+  <button class="nav-item" onclick="showSection('history')">
+    <i data-lucide="history"></i> Research History
+  </button>
+  <button class="nav-item" id="nav-report-btn" style="display:none" onclick="currentTaskId && (window.location.href='/report/'+currentTaskId)">
+    <i data-lucide="file-text"></i> View Report
+  </button>
+  <div class="sidebar-footer">
+    <button class="theme-toggle" data-theme-toggle>
+      <i data-lucide="moon" style="width:14px;height:14px"></i>
+      <span>Toggle Theme</span>
+    </button>
+  </div>
+</aside>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div><div class="topbar-title">Research Dashboard</div></div>
+  <div class="topbar-right">
+    <div class="topbar-badge" id="agent-status-badge">Agent: Ready</div>
+
+    <a href="/explore" class="btn btn-ghost">
+      <i data-lucide="compass" style="width:14px;height:14px"></i> Explore
+    </a>
+
+    <a href="/analytics" class="btn btn-ghost">
+      <i data-lucide="bar-chart-2" style="width:14px;height:14px"></i> Analytics
+    </a>
+
+    <button class="btn btn-ghost" onclick="showSection('history')">
+      <i data-lucide="clock" style="width:14px;height:14px"></i> History
+    </button>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main class="main">
+<div class="main-inner">
+
+  <!-- DASHBOARD SECTION -->
+  <div id="section-dashboard">
+
+    <!-- Input Card -->
+    <div class="research-input-card">
+      <h2>Start New Research</h2>
+      <p>Enter a research topic and the autonomous agent will plan, collect, analyze, and report findings from multiple web sources.</p>
+      <div class="input-row">
+        <input class="topic-input" type="text" id="topicInput" placeholder="e.g. Impact of AI in agriculture in India" maxlength="200"/>
+        <button class="btn btn-primary" id="startBtn" onclick="startResearch()">
+          <i data-lucide="play" style="width:14px;height:14px"></i> Start Research
+        </button>
+      </div>
+      <div class="depth-selector">
+  <button class="depth-btn active" onclick="setDepth('quick',this)">
+    ⚡ Quick <span class="depth-label">5 sources · ~1 min</span>
+  </button>
+  <button class="depth-btn" onclick="setDepth('standard',this)">
+    📋 Standard <span class="depth-label">15 sources · ~4 min</span>
+  </button>
+  <button class="depth-btn" onclick="setDepth('deep',this)">
+    🔬 Deep <span class="depth-label">40 sources · ~12 min</span>
+  </button>
+</div>
+      <div class="example-chips">
+        <span class="chip" onclick="setTopic(this)">Impact of AI in agriculture in India</span>
+        <span class="chip" onclick="setTopic(this)">Climate change effects on coastal cities</span>
+        <span class="chip" onclick="setTopic(this)">Electric vehicle adoption in Southeast Asia</span>
+        <span class="chip" onclick="setTopic(this)">Generative AI in healthcare 2024</span>
+        <span class="chip" onclick="setTopic(this)">Quantum computing progress and applications</span>
+      </div>
+    </div>
+
+    <!-- Active Research Section -->
+    <div id="active-section" style="display:none">
+
+      <!-- LIVE SEARCH ANIMATION (Perplexity-style) -->
+      <div id="liveSearchPanel" style="display:none;margin-bottom:1.5rem">
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:.75rem;padding:1.25rem 1.5rem">
+          <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem">
+            <div style="width:8px;height:8px;border-radius:50%;background:var(--gold);animation:pulse 1.2s ease-in-out infinite;flex-shrink:0"></div>
+            <span style="font-size:.8rem;font-weight:600;color:var(--text)">Agent is researching</span>
+            <span style="font-size:.75rem;color:var(--muted)" id="searchStageLabel">Initializing...</span>
+          </div>
+          <div id="searchItemsWrap" style="display:flex;flex-direction:column;gap:.5rem"></div>
+          <div style="display:flex;align-items:center;gap:.5rem;margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--divider)">
+            <div style="display:flex;gap:3px;align-items:center">
+              <span style="width:6px;height:6px;border-radius:50%;background:var(--primary);animation:bounce 1.2s ease-in-out infinite;display:block"></span>
+              <span style="width:6px;height:6px;border-radius:50%;background:var(--primary);animation:bounce 1.2s ease-in-out .2s infinite;display:block"></span>
+              <span style="width:6px;height:6px;border-radius:50%;background:var(--primary);animation:bounce 1.2s ease-in-out .4s infinite;display:block"></span>
+            </div>
+            <span style="font-size:.78rem;color:var(--muted)" id="typingText">Analyzing sources...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status Bar -->
+      <div class="status-bar status-running" id="statusBar">
+        <div class="status-dot"></div>
+        <span id="statusText">Initializing research agent...</span>
+      </div>
+
+      <!-- KPI Row -->
+      <div class="kpi-row">
+        <div class="kpi-card kpi-accent-primary">
+          <div class="kpi-label">Sources Found</div>
+          <div class="kpi-value" id="kpi-sources">—</div>
+          <div class="kpi-sub">Web pages collected</div>
+        </div>
+        <div class="kpi-card kpi-accent-success">
+          <div class="kpi-label">Key Findings</div>
+          <div class="kpi-value" id="kpi-findings">—</div>
+          <div class="kpi-sub">Insights extracted</div>
+        </div>
+        <div class="kpi-card kpi-accent-gold">
+          <div class="kpi-label">Confidence Score</div>
+          <div class="kpi-value" id="kpi-confidence">—</div>
+          <div class="kpi-sub">Reliability rating</div>
+        </div>
+        <div class="kpi-card kpi-accent-blue">
+          <div class="kpi-label">Subtasks</div>
+          <div class="kpi-value" id="kpi-subtasks">—</div>
+          <div class="kpi-sub">Research plan steps</div>
+        </div>
+      </div>
+
+      <!-- Timeline + Insights -->
+      <div style="display:grid;grid-template-columns:340px 1fr;gap:var(--space-4);align-items:start">
+        <div class="timeline-card">
+          <div class="timeline-header">
+            <span class="section-title" style="margin:0;font-size:var(--text-sm)">Research Timeline</span>
+            <span class="section-sub" id="timeline-count">0 stages</span>
+          </div>
+          <div class="timeline-list" id="timelineList">
+            <div class="empty-state" style="padding:var(--space-8)">
+              <i data-lucide="loader" class="spin" style="width:24px;height:24px;color:var(--faint)"></i>
+              <p>Waiting for agent to start...</p>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--space-4)">
+            <span class="section-title" style="margin:0;font-size:var(--text-sm)">Key Insight Cards</span>
+          </div>
+          <div class="insights-grid" id="insightsGrid">
+            <div class="empty-state" style="padding:var(--space-8);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg)">
+              <i data-lucide="brain" style="width:28px;height:28px;color:var(--faint)"></i>
+              <p>Insights will appear once AI analysis completes</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Confidence Bar -->
+      <div class="confidence-bar-wrap">
+        <div class="conf-header">
+          <div class="conf-label">Overall Research Confidence</div>
+          <div class="conf-score" id="confScore">—%</div>
+        </div>
+        <div class="conf-track"><div class="conf-fill" id="confFill" style="width:0%"></div></div>
+        <div class="conf-note" id="confNote">Calculated from source count, consistency, and contradiction analysis</div>
+      </div>
+
+      <!-- Charts -->
+      <div>
+        <div class="section-title">Data Visualizations</div>
+        <div class="charts-row">
+          <div class="chart-card"><h3>Source Credibility Scores</h3><canvas id="credChart"></canvas></div>
+          <div class="chart-card"><h3>Research Breakdown</h3><canvas id="breakdownChart"></canvas></div>
+          <div class="chart-card"><h3>Content Depth per Source</h3><canvas id="depthChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Source Comparison -->
+      <div>
+        <div class="section-title">Source Comparison</div>
+        <div class="compare-grid">
+          <div class="compare-card">
+            <h3 style="color:var(--success)">✓ Points of Agreement</h3>
+            <div class="compare-list" id="agreementsList">
+              <div class="shimmer skeleton-line"></div>
+              <div class="shimmer skeleton-line"></div>
+              <div class="shimmer skeleton-line short"></div>
+            </div>
+          </div>
+          <div class="compare-card">
+            <h3 style="color:var(--error)">⚠ Contradictions Found</h3>
+            <div class="compare-list" id="contradictionsList">
+              <div class="shimmer skeleton-line"></div>
+              <div class="shimmer skeleton-line short"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sources Table -->
+      <div>
+        <div class="section-title">Sources Collected</div>
+        <div class="source-table-card">
+          <table id="sourcesTable">
+            <thead>
+              <tr>
+                <th>Domain</th><th>Words</th><th>Research Query</th><th>Credibility</th><th>Link</th>
+              </tr>
+            </thead>
+            <tbody id="sourcesBody">
+              <tr><td colspan="5" style="color:var(--muted);text-align:center;padding:var(--space-8)">Collecting sources...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Follow-Up -->
+      <div>
+        <div class="section-title">Suggested Follow-Up Research</div>
+        <div class="followup-grid" id="followupGrid">
+          <div class="empty-state" style="padding:var(--space-6);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg)">
+            <i data-lucide="help-circle" style="width:24px;height:24px;color:var(--faint)"></i>
+            <p>Follow-up questions will be generated after analysis</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Error Log -->
+      <div id="errorSection" style="display:none">
+        <div class="section-title" style="color:var(--error)">Error & Transparency Log</div>
+        <div id="errorLog" style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-4);font-family:var(--font-mono);font-size:var(--text-xs);color:var(--muted)"></div>
+      </div>
+
+      <!-- Report CTA -->
+      <div id="reportCTA" style="display:none;background:var(--surface);border:1px solid var(--primary);border-radius:var(--radius-xl);padding:var(--space-8);text-align:center">
+        <div style="font-size:var(--text-lg);font-weight:700;margin-bottom:var(--space-2)">✅ Research Completed</div>
+        <div style="color:var(--muted);font-size:var(--text-sm);margin-bottom:var(--space-6)">Full structured report is ready.</div>
+        <button class="btn btn-primary" onclick="window.location.href='/report/'+currentTaskId">
+          <i data-lucide="file-text" style="width:14px;height:14px"></i> View Full Report
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- HISTORY SECTION -->
+<div id="section-history" style="display:none">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--space-4)">
+    <div class="section-title" style="margin:0">Research History</div>
+    <button class="btn" style="background:color-mix(in oklab,var(--error) 15%,transparent);color:var(--error);border:1px solid var(--error);font-size:.8rem" onclick="deleteAllHistory()">
+      🗑 Delete All History
+    </button>
+  </div>
+  <div class="history-list" id="historyList">
+    <div class="empty-state">
+      <p>No research tasks yet.</p>
+    </div>
+  </div>
+</div>
+  <!-- REPORT SECTION -->
+  <div id="section-report" style="display:none">
+    <div id="reportContent">
+      <div class="empty-state">
+        <i data-lucide="file-text" style="width:32px;height:32px;color:var(--faint)"></i>
+        <p>No report generated yet.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+</main>
+
+<script>
+// ── State
+let currentTaskId = null;
+const socket = io();
+let socketJoined = false;
+let selectedDepth = 'quick';
+
+function setDepth(depth, el) {
+  selectedDepth = depth;
+  document.querySelectorAll('.depth-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+let pollInterval = null;
+let chartsBuilt = false;
+let credChart, breakdownChart, depthChart;
+
+// ── Theme toggle
+(function(){
+  const t = document.querySelector('[data-theme-toggle]');
+  const r = document.documentElement;
+  let d = matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
+  r.setAttribute('data-theme', d);
+  if(t) t.addEventListener('click', () => {
+    d = d === 'dark' ? 'light' : 'dark';
+    r.setAttribute('data-theme', d);
+    t.querySelector('i').setAttribute('data-lucide', d === 'dark' ? 'sun' : 'moon');
+    lucide.createIcons();
+  });
+})();
+
+// ── Nav
+function showSection(name) {
+  ['dashboard','history','report'].forEach(s => {
+    document.getElementById('section-'+s).style.display = s === name ? '' : 'none';
+  });
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if(name === 'history') loadHistory();
+}
+async function deleteAllHistory() {
+  if(!confirm('Delete ALL research history? This cannot be undone.')) return;
+  try {
+    const res = await fetch('/history/delete-all', { method: 'POST' });
+    const data = await res.json();
+    if(data.success) {
+      document.getElementById('historyList').innerHTML = 
+        '<div class="empty-state"><p>History cleared.</p></div>';
+    }
+  } catch(e) { alert('Error deleting history'); }
+}
+
+function setTopic(el) {
+  document.getElementById('topicInput').value = el.textContent;
+}
+
+// ── Start Research
+async function startResearch() {
+  const topic = document.getElementById('topicInput').value.trim();
+  if(!topic || topic.length < 5) { alert('Please enter a valid research topic (min 5 chars)'); return; }
+  const btn = document.getElementById('startBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<svg style="width:14px;height:14px;animation:spin .8s linear infinite" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Starting...';
+  chartsBuilt = false;
+  document.getElementById('active-section').style.display = 'block';
+  document.getElementById('reportCTA').style.display = 'none';
+  document.getElementById('errorSection').style.display = 'none';
+  resetDashboard();
+  showSearchAnimation();
+  try {
+    const res = await fetch('/task/create', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ topic, depth: selectedDepth })
+    });
+    const data = await res.json();
+    if(data.error) throw new Error(data.error);
+    currentTaskId = data.task_id;
+    socket.emit("join", { task_id: currentTaskId });
+socketJoined = true;
+    // Join socket room immediately
+socket.emit("join", { task_id: currentTaskId });
+socketJoined = true;
+    document.getElementById('nav-report-btn').style.display = '';
+    document.getElementById('agent-status-badge').textContent = 'Agent: Running';
+    startPolling();
+  } catch(e) {
+    alert('Error: ' + e.message);
+    hideSearchAnimation();
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<svg viewBox="0 0 24 24" style="width:14px;height:14px" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg> Start Research';
+    lucide.createIcons();
+  }
+}
+
+function resetDashboard() {
+  ['kpi-sources','kpi-findings','kpi-confidence','kpi-subtasks'].forEach(id => document.getElementById(id).textContent = '—');
+  document.getElementById('timelineList').innerHTML = '<div class="empty-state" style="padding:var(--space-8)"><p>Agent running...</p></div>';
+  document.getElementById('insightsGrid').innerHTML = '<div class="empty-state" style="padding:var(--space-8);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg)"><p>Analyzing...</p></div>';
+  document.getElementById('agreementsList').innerHTML = '<div class="shimmer skeleton-line"></div><div class="shimmer skeleton-line short"></div>';
+  document.getElementById('contradictionsList').innerHTML = '<div class="shimmer skeleton-line"></div><div class="shimmer skeleton-line short"></div>';
+  document.getElementById('sourcesBody').innerHTML = '<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:var(--space-6)">Collecting sources...</td></tr>';
+  document.getElementById('followupGrid').innerHTML = '<div class="empty-state" style="padding:var(--space-6);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg)"><p>Generating questions...</p></div>';
+  document.getElementById('confScore').textContent = '—%';
+  document.getElementById('confFill').style.width = '0%';
+  document.getElementById('confNote').textContent = 'Calculating...';
+  setStatusBar('running', 'Initializing research agent...');
+  if(credChart){credChart.destroy();credChart=null;}
+  if(breakdownChart){breakdownChart.destroy();breakdownChart=null;}
+  if(depthChart){depthChart.destroy();depthChart=null;}
+}
+
+function startPolling() {
+  if(pollInterval) clearInterval(pollInterval);
+  pollInterval = setInterval(pollTask, 3000);
+}
+
+async function pollTask() {
+  if(!currentTaskId) return;
+  try {
+    const res = await fetch('/task/'+currentTaskId+'/status');
+    const data = await res.json();
+    updateDashboard(data);
+    if(data.status === 'completed') {
+      clearInterval(pollInterval);
+      setTimeout(() => { window.location.href = '/report/' + currentTaskId; }, 800);
+    }
+    if(data.status === 'failed') clearInterval(pollInterval);
+  } catch(e) { console.error('Poll error:', e); }
+}
+
+// ── Update Dashboard
+function updateDashboard(data) {
+  if(data.status === 'completed') {
+    setStatusBar('completed', 'Research completed — opening report...');
+    document.getElementById('agent-status-badge').textContent = 'Agent: Complete';
+    document.getElementById('reportCTA').style.display = '';
+    hideSearchAnimation();
+  } else if(data.status === 'failed') {
+    setStatusBar('failed', 'Research failed — see error log');
+    document.getElementById('agent-status-badge').textContent = 'Agent: Failed';
+    hideSearchAnimation();
+  } else {
+    updateSearchStage(data.status);
+    const msgs = {planning:'Planning research subtasks...',scraping:'Collecting web sources...',processing:'Processing and chunking content...',analyzing:'Running RAG + AI synthesis...',validating:'Validating sources and scoring confidence...',visualizing:'Building charts and visualizations...',reporting:'Generating final report...'};
+    setStatusBar('running', msgs[data.status] || 'Agent is working...');
+  }
+
+  document.getElementById('kpi-sources').textContent = data.sources?.length || 0;
+  document.getElementById('kpi-findings').textContent = data.insights?.key_findings?.length || 0;
+  document.getElementById('kpi-confidence').textContent = data.confidence ? data.confidence + '%' : '—';
+  document.getElementById('kpi-subtasks').textContent = data.subtasks?.length || 0;
+
+  if(data.timeline && data.timeline.length > 0) {
+    document.getElementById('timeline-count').textContent = data.timeline.length + ' stages';
+    document.getElementById('timelineList').innerHTML = data.timeline.map(t => `
+      <div class="timeline-item">
+        <div class="timeline-dot dot-${t.status}">
+          ${t.status==='completed'?'✓':t.status==='running'?'⟳':t.status==='failed'?'✕':'○'}
+        </div>
+        <div class="timeline-content">
+          <div class="timeline-stage">${t.stage}</div>
+          <div class="timeline-msg">${t.message||''}</div>
+        </div>
+      </div>`).join('');
+  }
+
+  if(data.insights?.key_findings?.length > 0) {
+    const tags = ['Key Finding','Analysis','Insight','Discovery','Research Finding'];
+    document.getElementById('insightsGrid').innerHTML = data.insights.key_findings.map((f,i) => `
+      <div class="insight-card">
+        <div class="insight-tag"><span>◆</span> ${tags[i%tags.length]}</div>
+        <div class="insight-text">${f}</div>
+      </div>`).join('');
+  }
+
+  if(data.confidence) {
+    document.getElementById('confScore').textContent = data.confidence + '%';
+    document.getElementById('confFill').style.width = data.confidence + '%';
+    const c = data.confidence;
+    document.getElementById('confNote').textContent = c>=80?'High confidence — multiple sources agree':c>=60?'Moderate confidence — some variation across sources':'Lower confidence — limited sources or contradictions found';
+  }
+
+  // NEW - replace with this
+if(data.charts_data && Object.keys(data.charts_data).length > 0) {
+    buildCharts(data.charts_data);
+}
+
+  if(data.agreements?.length > 0) {
+    document.getElementById('agreementsList').innerHTML = data.agreements.map(a => `
+      <div class="compare-item"><div class="compare-dot dot-green"></div><span>${a}</span></div>`).join('');
+  }
+  if(data.contradictions?.length > 0) {
+    document.getElementById('contradictionsList').innerHTML = data.contradictions.map(c => `
+      <div class="compare-item"><div class="compare-dot dot-red"></div><span>${c}</span></div>`).join('');
+  } else if(data.status==='completed') {
+    document.getElementById('contradictionsList').innerHTML = '<div class="compare-item"><div class="compare-dot dot-green"></div><span>No major contradictions found</span></div>';
+  }
+
+  if(data.sources?.length > 0) {
+    const trusted = ['gov','edu','wikipedia','reuters','bbc','nature','sciencedirect','researchgate','ncbi'];
+    document.getElementById('sourcesBody').innerHTML = data.sources.map(s => {
+      const isTrusted = trusted.some(t => (s.domain||'').includes(t));
+      const wc = s.word_count || 0;
+      const cred = isTrusted ? 85 : wc > 1000 ? 75 : wc > 500 ? 65 : 50;
+      const badgeCls = cred>=80?'badge-green':cred>=60?'badge-amber':'badge-red';
+      return `<tr>
+        <td style="font-weight:500">${(s.domain||'').replace('www.','').substring(0,25)}</td>
+        <td style="font-variant-numeric:tabular-nums">${wc.toLocaleString()}</td>
+        <td style="color:var(--muted);max-width:200px">${(s.query||'').substring(0,50)}</td>
+        <td><span class="badge ${badgeCls}">${cred}%</span></td>
+        <td><a href="${s.url}" target="_blank" rel="noopener noreferrer" style="color:var(--primary);font-size:11px">↗ Open</a></td>
+      </tr>`;
+    }).join('');
+  }
+
+  if(data.follow_up_questions?.length > 0) {
+    document.getElementById('followupGrid').innerHTML = data.follow_up_questions.map(q => `
+      <div class="followup-item" onclick="document.getElementById('topicInput').value='${q.replace(/'/g,"\\'")}';showSection('dashboard')">
+        <span>${q}</span>
+        <i data-lucide="arrow-right" style="width:14px;height:14px;flex-shrink:0;color:var(--primary)"></i>
+      </div>`).join('');
+      socket.on("progress", (data) => {
+  addLiveLog(data.stage, data.status, data.msg);
+  updateSearchStage(data.status);
+});
+
+socket.on("source_found", (data) => {
+  addLiveLog("Source", "completed", `✓ ${data.domain} — ${data.words} words`);
+});
+
+socket.on("completed", (data) => {
+  clearInterval(pollInterval);
+  addLiveLog("Done", "completed", "✓ Research complete! Opening report...");
+  setTimeout(() => window.location.href = '/report/' + data.task_id, 1200);
+});
+
+socket.on("error", (data) => {
+  addLiveLog("Error", "failed", "✗ " + data.msg);
+});
+
+function addLiveLog(stage, status, msg) {
+  const wrap = document.getElementById("searchItemsWrap");
+  if(!wrap) return;
+  if(wrap.children.length >= 5) {
+    const old = wrap.children[0];
+    old.style.opacity = "0";
+    old.style.transition = "opacity .3s";
+    setTimeout(() => { if(old.parentNode) old.remove(); }, 300);
+  }
+  const colors = { completed: "#6daa45", running: "#e8af34", warning: "#e8af34", failed: "#d163a7" };
+  const icons  = { completed: "✓", running: "◉", warning: "⚠", failed: "✗" };
+  const el = document.createElement("div");
+  el.className = "search-item";
+  el.innerHTML = `
+    <div class="search-item-icon" style="background:${colors[status] || "#4f98a3"}22;color:${colors[status] || "#4f98a3"}">${icons[status] || "◉"}</div>
+    <div class="search-item-text"><strong>${stage}:</strong> ${msg}</div>
+  `;
+  wrap.appendChild(el);
+  wrap.scrollTop = wrap.scrollHeight;
+}
+    lucide.createIcons();
+  }
+
+  if(data.error_log?.length > 0) {
+    document.getElementById('errorSection').style.display = '';
+    document.getElementById('errorLog').innerHTML = data.error_log.map(e => `<div>⚠ ${e}</div>`).join('');
+  }
+}
+
+// ── Charts
+function buildCharts(cd) {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+  const textColor = isDark ? '#797876' : '#7a7974';
+  Chart.defaults.color = textColor;
+  Chart.defaults.font.family = "'Inter', sans-serif";
+  Chart.defaults.font.size = 11;
+
+  if(cd.source_credibility && document.getElementById('credChart')) {
+    const d = cd.source_credibility;
+    if(credChart) credChart.destroy();
+    credChart = new Chart(document.getElementById('credChart'), {
+      type:'bar',
+      data:{labels:d.labels,datasets:[{label:d.label,data:d.data,backgroundColor:d.color+'cc',borderColor:d.color,borderWidth:1,borderRadius:4}]},
+      options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,max:100,grid:{color:gridColor}},x:{grid:{display:false},ticks:{maxRotation:30}}}}
+    });
+  }
+  if(cd.research_breakdown && document.getElementById('breakdownChart')) {
+    const d = cd.research_breakdown;
+    if(breakdownChart) breakdownChart.destroy();
+    breakdownChart = new Chart(document.getElementById('breakdownChart'), {
+      type:'doughnut',
+      data:{labels:d.labels,datasets:[{data:d.data,backgroundColor:d.colors,borderWidth:0}]},
+      options:{responsive:true,plugins:{legend:{position:'bottom',labels:{padding:12,boxWidth:12}}},cutout:'60%'}
+    });
+  }
+  if(cd.source_depth && document.getElementById('depthChart')) {
+    const d = cd.source_depth;
+    if(depthChart) depthChart.destroy();
+    depthChart = new Chart(document.getElementById('depthChart'), {
+      type:'bar',
+      data:{labels:d.labels,datasets:[{label:d.label,data:d.data,backgroundColor:d.color+'cc',borderColor:d.color,borderWidth:1,borderRadius:4}]},
+      options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{color:gridColor}},y:{grid:{display:false}}}}
+    });
+  }
+}
+
+// ── Status Bar
+function setStatusBar(type, text) {
+  const bar = document.getElementById('statusBar');
+  bar.className = 'status-bar status-'+type;
+  document.getElementById('statusText').textContent = text;
+}
+
+// ── History
+async function loadHistory() {
+  try {
+    const res = await fetch('/history');
+    const tasks = await res.json();
+    if(!tasks.length) return;
+    document.getElementById('historyList').innerHTML = tasks.map(t => `
+      <div class="history-item" onclick="loadTask('${t.id}')">
+        <div>
+          <div class="history-topic">${t.topic}</div>
+          <div class="history-meta">${t.sources?.length||0} sources · ${t.confidence||0}% confidence · ${t.status}</div>
+        </div>
+        <span class="badge ${t.status==='completed'?'badge-green':t.status==='failed'?'badge-red':'badge-amber'}">${t.status}</span>
+      </div>`).join('');
+  } catch(e) { console.error(e); }
+}
+
+async function loadTask(taskId) {
+  currentTaskId = taskId;
+  showSection('dashboard');
+  document.getElementById('active-section').style.display = 'block';
+  document.getElementById('reportCTA').style.display = 'none';
+  chartsBuilt = false;
+  socketJoined = false;
+  if(credChart){credChart.destroy();credChart=null;}
+  if(breakdownChart){breakdownChart.destroy();breakdownChart=null;}
+  if(depthChart){depthChart.destroy();depthChart=null;}
+  try {
+    const res = await fetch('/task/'+taskId+'/status');
+    const data = await res.json();
+    document.getElementById('topicInput').value = data.topic;
+    updateDashboard(data);
+  } catch(e) { console.error(e); }
+}
+
+// ══════════════════════════════════
+// PERPLEXITY-STYLE SEARCH ANIMATION
+// ══════════════════════════════════
+let searchAnimInterval = null;
+const stageMessages = {
+  planning:'Planning research strategy...',scraping:'Searching the web...',
+  processing:'Processing content...',analyzing:'Running AI analysis...',
+  validating:'Validating sources...',visualizing:'Building visualizations...',
+  reporting:'Writing report...',completed:'Research complete!'
+};
+const fakeSearchItems = [
+  {text:'Searching academic sources...',icon:'📚',color:'#5591c7'},
+  {text:'Scanning news articles...',icon:'📰',color:'#e8af34'},
+  {text:'Checking government databases...',icon:'🏛️',color:'#6daa45'},
+  {text:'Reading research papers...',icon:'🔬',color:'#4f98a3'},
+  {text:'Collecting statistical data...',icon:'📊',color:'#d163a7'},
+  {text:'Analyzing web content...',icon:'🌐',color:'#797876'},
+  {text:'Cross-referencing sources...',icon:'🔗',color:'#e8af34'},
+  {text:'Extracting key insights...',icon:'💡',color:'#4f98a3'},
+];
+const typingMessages = ['Analyzing sources...','Processing content...','Extracting insights...','Cross-referencing data...','Computing confidence...','Building knowledge graph...','Identifying patterns...','Synthesizing findings...'];
+
+function showSearchAnimation() {
+    const panel = document.getElementById('liveSearchPanel');
+    if (!panel) return;           // ← line 1
+    panel.style.display = 'block'; // ← line 2
+  document.getElementById('searchItemsWrap').innerHTML = '';
+  let i = 0;
+  function addItem() {
+    const item = fakeSearchItems[i++ % fakeSearchItems.length];
+    const wrap = document.getElementById('searchItemsWrap');
+    if(!wrap) return;
+    if(wrap.children.length >= 4) {
+      const old = wrap.children[0];
+      old.style.opacity = '0'; old.style.transform = 'translateY(-6px)'; old.style.transition = 'all .3s';
+      setTimeout(() => { if(old.parentNode) old.remove(); }, 300);
+    }
+    const el = document.createElement('div');
+    el.className = 'search-item';
+    el.innerHTML = `<div class="search-item-icon" style="background:${item.color}22;color:${item.color}">${item.icon}</div><div class="search-item-text">${item.text}</div><div class="search-item-status status-checking">checking...</div>`;
+    wrap.appendChild(el);
+    setTimeout(() => {
+      const s = el.querySelector('.search-item-status');
+      if(s){ s.textContent = '✓ done'; s.className = 'search-item-status status-done'; }
+    }, 1200);
+  }
+  searchAnimInterval = setInterval(addItem, 900);
+  addItem();
+  let ti = 0;
+  const typingLoop = setInterval(() => {
+    const el = document.getElementById('typingText');
+    if(el) el.textContent = typingMessages[ti++ % typingMessages.length];
+    else clearInterval(typingLoop);
+  }, 1800);
+}
+
+function updateSearchStage(status) {
+  const el = document.getElementById('searchStageLabel');
+  if(el && stageMessages[status]) el.textContent = stageMessages[status];
+}
+
+function hideSearchAnimation() {
+  if(searchAnimInterval){ clearInterval(searchAnimInterval); searchAnimInterval = null; }
+  const panel = document.getElementById('liveSearchPanel');
+  panel.style.display = 'none'; 
+  if(!panel) return;
+  panel.style.opacity = '0'; panel.style.transform = 'translateY(-8px)'; panel.style.transition = 'all .4s';
+  setTimeout(() => { panel.style.display = 'none'; panel.style.opacity = ''; panel.style.transform = ''; }, 400);
+}
+
+lucide.createIcons();
+</script>
+</body>
+</html>

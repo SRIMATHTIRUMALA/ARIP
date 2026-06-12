@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Explore — ARIP</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#171614;--surface:#1c1b19;--surface2:#22211f;--border:#393836;--divider:#262523;--text:#cdccca;--muted:#797876;--faint:#5a5957;--primary:#4f98a3;--success:#6daa45;--error:#d163a7;--gold:#e8af34;--blue:#5591c7;--font:'Inter',sans-serif}
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.6}
+  .page{max-width:1060px;margin:0 auto;padding:2rem 1.5rem}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:2rem;flex-wrap:wrap}
+  .topbar-title{font-size:1.4rem;font-weight:700;color:var(--primary)}
+  .back-btn{display:inline-flex;align-items:center;gap:.4rem;padding:.45rem .9rem;border:1px solid var(--border);border-radius:.5rem;color:var(--muted);font-size:.8rem;cursor:pointer;background:none;font-family:var(--font);transition:color .15s,border-color .15s}
+  .back-btn:hover{color:var(--text);border-color:var(--muted)}
+  /* SEARCH BAR */
+  .search-bar{display:flex;gap:.75rem;margin-bottom:2rem}
+  .search-input{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:.6rem;padding:.65rem 1rem;color:var(--text);font-family:var(--font);font-size:.95rem;outline:none;transition:border-color .15s}
+  .search-input:focus{border-color:var(--primary)}
+  .search-input::placeholder{color:var(--faint)}
+  .start-btn{padding:.65rem 1.4rem;background:var(--primary);color:#fff;border:none;border-radius:.6rem;font-size:.88rem;font-weight:600;cursor:pointer;font-family:var(--font);white-space:nowrap;transition:background .15s}
+  .start-btn:hover{background:#3d7d88}
+  .random-btn{padding:.65rem 1rem;background:var(--surface);border:1px solid var(--border);border-radius:.6rem;color:var(--muted);font-size:.88rem;cursor:pointer;font-family:var(--font);transition:color .15s,border-color .15s}
+  .random-btn:hover{color:var(--text);border-color:var(--muted)}
+  /* CATEGORIES */
+  .cat-tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.25rem}
+  .cat-tab{padding:.35rem .85rem;border:1px solid var(--border);border-radius:999px;font-size:.78rem;font-weight:600;cursor:pointer;background:none;color:var(--muted);font-family:var(--font);transition:all .15s}
+  .cat-tab:hover,.cat-tab.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+  /* TOPIC CARDS */
+  .topics-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+  .topic-card{background:var(--surface);border:1px solid var(--border);border-radius:.75rem;padding:1.25rem;cursor:pointer;transition:border-color .2s,transform .15s;position:relative;overflow:hidden}
+  .topic-card:hover{border-color:var(--primary);transform:translateY(-2px)}
+  .topic-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+  .topic-card.tech::before{background:var(--blue)}
+  .topic-card.science::before{background:var(--success)}
+  .topic-card.health::before{background:var(--error)}
+  .topic-card.finance::before{background:var(--gold)}
+  .topic-card.society::before{background:var(--primary)}
+  .topic-card.environment::before{background:#5dbe8a}
+  .topic-emoji{font-size:1.5rem;margin-bottom:.5rem}
+  .topic-title{font-size:.9rem;font-weight:600;color:var(--text);margin-bottom:.3rem;line-height:1.4}
+  .topic-cat{font-size:.7rem;color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
+  .topic-arrow{position:absolute;bottom:1rem;right:1rem;color:var(--faint);font-size:.9rem;transition:color .15s}
+  .topic-card:hover .topic-arrow{color:var(--primary)}
+  /* TOAST */
+  .toast{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--success);color:#fff;padding:.65rem 1.2rem;border-radius:.6rem;font-size:.83rem;font-weight:600;opacity:0;transform:translateY(10px);transition:all .3s;pointer-events:none;z-index:999}
+  .toast.show{opacity:1;transform:translateY(0)}
+  @media(max-width:700px){.topics-grid{grid-template-columns:1fr 1fr}}
+  @media(max-width:480px){.topics-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title">🔭 Explore Topics</div>
+      <div style="font-size:.78rem;color:var(--muted);margin-top:.2rem">Click any topic to start research instantly</div>
+    </div>
+    <button class="back-btn" onclick="window.location.href='/'">← Dashboard</button>
+  </div>
+
+  <!-- SEARCH BAR -->
+  <div class="search-bar">
+    <input class="search-input" id="topicInput" placeholder="Type your own research topic..." />
+    <button class="random-btn" onclick="pickRandom()">🎲 Random</button>
+    <button class="start-btn" onclick="startResearch()">▶ Start Research</button>
+  </div>
+
+  <!-- CATEGORY TABS -->
+  <div class="cat-tabs">
+    <button class="cat-tab active" onclick="filterCat('all', this)">All</button>
+    <button class="cat-tab" onclick="filterCat('tech', this)">💻 Technology</button>
+    <button class="cat-tab" onclick="filterCat('science', this)">🔬 Science</button>
+    <button class="cat-tab" onclick="filterCat('health', this)">🏥 Health</button>
+    <button class="cat-tab" onclick="filterCat('finance', this)">💰 Finance</button>
+    <button class="cat-tab" onclick="filterCat('society', this)">🌍 Society</button>
+    <button class="cat-tab" onclick="filterCat('environment', this)">🌱 Environment</button>
+  </div>
+
+  <!-- TOPIC CARDS -->
+  <div class="topics-grid" id="topicsGrid"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const TOPICS = [
+  { title: "Impact of AI in Agriculture in India", cat: "tech", emoji: "🤖" },
+  { title: "Generative AI in Healthcare 2024", cat: "tech", emoji: "🧬" },
+  { title: "Quantum Computing Progress and Applications", cat: "tech", emoji: "⚛️" },
+  { title: "Cybersecurity Threats in 2024", cat: "tech", emoji: "🔐" },
+  { title: "Electric Vehicle Adoption in Southeast Asia", cat: "tech", emoji: "🚗" },
+  { title: "Large Language Models Future Directions", cat: "tech", emoji: "💬" },
+  { title: "CRISPR Gene Editing Latest Breakthroughs", cat: "science", emoji: "🧪" },
+  { title: "James Webb Telescope New Discoveries", cat: "science", emoji: "🔭" },
+  { title: "Dark Matter Research Progress 2024", cat: "science", emoji: "🌌" },
+  { title: "Fusion Energy Latest Developments", cat: "science", emoji: "⚡" },
+  { title: "Antibiotic Resistance Crisis Solutions", cat: "health", emoji: "💊" },
+  { title: "Mental Health Impact of Social Media", cat: "health", emoji: "🧠" },
+  { title: "Cancer Immunotherapy Breakthroughs", cat: "health", emoji: "🏥" },
+  { title: "Sleep Science and Productivity Research", cat: "health", emoji: "😴" },
+  { title: "Cryptocurrency Market Trends 2024", cat: "finance", emoji: "₿" },
+  { title: "Global Inflation Causes and Effects", cat: "finance", emoji: "📈" },
+  { title: "India Stock Market Growth Factors", cat: "finance", emoji: "💹" },
+  { title: "Startup Funding Trends India 2024", cat: "finance", emoji: "🚀" },
+  { title: "Climate Change Effects on Coastal Cities", cat: "environment", emoji: "🌊" },
+  { title: "Renewable Energy Transition Progress", cat: "environment", emoji: "☀️" },
+  { title: "Plastic Pollution Solutions Ocean", cat: "environment", emoji: "🐢" },
+  { title: "Deforestation Amazon Impact 2024", cat: "environment", emoji: "🌳" },
+  { title: "Social Media Influence on Elections", cat: "society", emoji: "🗳️" },
+  { title: "Remote Work Future Trends", cat: "society", emoji: "🏠" },
+  { title: "Education Technology Post-Pandemic", cat: "society", emoji: "📚" },
+  { title: "Urbanization Challenges Developing Countries", cat: "society", emoji: "🏙️" },
+];
+
+let currentCat = 'all';
+
+function renderCards(topics) {
+  const grid = document.getElementById('topicsGrid');
+  grid.innerHTML = topics.map(t => `
+    <div class="topic-card ${t.cat}" onclick="selectTopic('${t.title.replace(/'/g,"\\'")}')">
+      <div class="topic-emoji">${t.emoji}</div>
+      <div class="topic-title">${t.title}</div>
+      <div class="topic-cat">${t.cat}</div>
+      <div class="topic-arrow">→</div>
+    </div>
+  `).join('');
+}
+
+function filterCat(cat, el) {
+  currentCat = cat;
+  document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  const filtered = cat === 'all' ? TOPICS : TOPICS.filter(t => t.cat === cat);
+  renderCards(filtered);
+}
+
+function selectTopic(title) {
+  document.getElementById('topicInput').value = title;
+  showToast('Topic selected! Click Start Research ▶');
+}
+
+function pickRandom() {
+  const t = TOPICS[Math.floor(Math.random() * TOPICS.length)];
+  selectTopic(t.title);
+}
+
+async function startResearch() {
+  const topic = document.getElementById('topicInput').value.trim();
+  if (!topic || topic.length < 5) { showToast('Enter a topic first!', true); return; }
+  showToast('Starting research...');
+  try {
+    const res = await fetch('/task/create', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic })
+    });
+    const d = await res.json();
+    if (d.task_id) {
+      setTimeout(() => window.location.href = '/?task=' + d.task_id, 800);
+    }
+  } catch(e) { showToast('Error starting research', true); }
+}
+
+function showToast(msg, error=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = error ? '#d163a7' : '#6daa45';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+renderCards(TOPICS);
+</script>
+</body>
+</html>

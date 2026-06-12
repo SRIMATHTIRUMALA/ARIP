@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Research — {{ task.topic[:40] }}{% endblock %}
+{% block body %}
+<div style="max-width:900px;margin:2rem auto;padding:1rem;font-family:'Inter',sans-serif;color:#cdccca">
+  <h1 style="color:#4f98a3;margin-bottom:.5rem">{{ task.topic }}</h1>
+  <p style="color:#797876;margin-bottom:2rem">Status: <strong>{{ task.status }}</strong> · Confidence: <strong>{{ task.confidence }}%</strong></p>
+
+  <section style="background:#1c1b19;padding:1.5rem;border-radius:.75rem;border:1px solid #393836;margin-bottom:1.5rem">
+    <h2>Summary</h2>
+    <p style="color:#797876;margin-top:.5rem">{{ task.insights.get('summary', 'Analysis in progress...') }}</p>
+  </section>
+
+  <section style="background:#1c1b19;padding:1.5rem;border-radius:.75rem;border:1px solid #393836;margin-bottom:1.5rem">
+    <h2>Key Findings</h2>
+    <ul style="margin-top:.75rem;padding-left:1.5rem;line-height:1.8;color:#797876">
+    {% for f in task.insights.get('key_findings', []) %}
+      <li>{{ f }}</li>
+    {% endfor %}
+    </ul>
+  </section>
+
+  <section style="background:#1c1b19;padding:1.5rem;border-radius:.75rem;border:1px solid #393836;margin-bottom:1.5rem">
+    <h2>Sources ({{ task.sources|length }})</h2>
+    <ul style="margin-top:.75rem;padding-left:1.5rem;line-height:1.8;color:#797876">
+    {% for s in task.sources %}
+      <li><a href="{{ s.url }}" target="_blank" style="color:#4f98a3">{{ s.domain }}</a> — {{ s.word_count }} words</li>
+    {% endfor %}
+    </ul>
+  </section>
+
+  <a href="/report/{{ task.id }}" style="background:#4f98a3;color:#fff;padding:.75rem 2rem;border-radius:.5rem;text-decoration:none">
+    View Full Report →
+  </a>
+</div>
+{% endblock %}

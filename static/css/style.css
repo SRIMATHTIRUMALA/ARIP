@@ -1,0 +1,6 @@
+/* Base reset + tokens — full styling is embedded in dashboard.html inline styles.
+   This file provides global base for extended templates. */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
+body { font-family: 'Inter', sans-serif; font-size: 14px; }
+a { color: #4f98a3; }

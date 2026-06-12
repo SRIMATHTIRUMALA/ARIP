@@ -1,0 +1,187 @@
+<!-- 
+  PASTE THIS INSIDE dashboard.html
+  FIND: <div id="active-section" style="display:none">
+  ADD THIS RIGHT AFTER THAT LINE (before the Status Bar div)
+-->
+
+<!-- ═══ LIVE SEARCH ANIMATION (Perplexity-style) ═══ -->
+<div id="liveSearchPanel" style="display:none; margin-bottom: 1.5rem;">
+  <div style="background: var(--surface); border: 1px solid var(--border); border-radius: .75rem; padding: 1.25rem 1.5rem;">
+    
+    <!-- Header -->
+    <div style="display:flex; align-items:center; gap:.75rem; margin-bottom:1rem;">
+      <div style="width:8px;height:8px;border-radius:50%;background:var(--gold);animation:pulse 1.2s ease-in-out infinite;flex-shrink:0"></div>
+      <span style="font-size:.8rem;font-weight:600;color:var(--text)">Agent is researching</span>
+      <span style="font-size:.75rem;color:var(--muted)" id="searchStageLabel">Initializing...</span>
+    </div>
+
+    <!-- Animated search items -->
+    <div id="searchItemsWrap" style="display:flex;flex-direction:column;gap:.5rem"></div>
+
+    <!-- Typing indicator -->
+    <div id="typingIndicator" style="display:flex;align-items:center;gap:.5rem;margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--divider)">
+      <div style="display:flex;gap:3px;align-items:center">
+        <span style="width:6px;height:6px;border-radius:50%;background:var(--primary);animation:bounce 1.2s ease-in-out infinite;display:block"></span>
+        <span style="width:6px;height:6px;border-radius:50%;background:var(--primary);animation:bounce 1.2s ease-in-out .2s infinite;display:block"></span>
+        <span style="width:6px;height:6px;border-radius:50%;background:var(--primary);animation:bounce 1.2s ease-in-out .4s infinite;display:block"></span>
+      </div>
+      <span style="font-size:.78rem;color:var(--muted)" id="typingText">Analyzing sources...</span>
+    </div>
+  </div>
+</div>
+
+<style>
+@keyframes bounce {
+  0%,100% { transform: translateY(0); opacity:.4; }
+  50% { transform: translateY(-4px); opacity:1; }
+}
+@keyframes fadeSlideIn {
+  from { opacity:0; transform:translateY(6px); }
+  to { opacity:1; transform:translateY(0); }
+}
+.search-item {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .5rem .75rem;
+  background: var(--surface2);
+  border-radius: .5rem;
+  animation: fadeSlideIn .35s ease forwards;
+  font-size: .82rem;
+}
+.search-item-icon {
+  width: 24px; height: 24px;
+  border-radius: .35rem;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; font-size: .7rem;
+}
+.search-item-text { flex: 1; color: var(--muted); }
+.search-item-status { font-size: .7rem; white-space: nowrap; }
+.status-checking { color: var(--gold); }
+.status-done { color: var(--success); }
+.status-skip { color: var(--faint); }
+/* Shimmer line for searching effect */
+.search-shimmer {
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--surface-off, #22211f) 25%, var(--surface, #1c1b19) 50%, var(--surface-off, #22211f) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+@keyframes shimmer { 0%{background-position:-200% 0} 100%{background-position:200% 0} }
+</style>
+
+<script>
+// ══════════════════════════════════
+// PERPLEXITY-STYLE SEARCH ANIMATION
+// ══════════════════════════════════
+let searchAnimInterval = null;
+let searchItemCount = 0;
+
+const stageMessages = {
+  planning:    { label: 'Planning research strategy...', icon: '🧩', color: '#e8af34' },
+  scraping:    { label: 'Searching the web...', icon: '🌐', color: '#5591c7' },
+  processing:  { label: 'Processing content...', icon: '⚙️', color: '#797876' },
+  analyzing:   { label: 'Running AI analysis...', icon: '🤖', color: '#4f98a3' },
+  validating:  { label: 'Validating sources...', icon: '✅', color: '#6daa45' },
+  visualizing: { label: 'Building visualizations...', icon: '📊', color: '#d163a7' },
+  reporting:   { label: 'Writing report...', icon: '📄', color: '#e8af34' },
+  completed:   { label: 'Research complete!', icon: '🎉', color: '#6daa45' }
+};
+
+const fakeSearchItems = [
+  { text: 'Searching academic sources...', icon: '📚', color: '#5591c7' },
+  { text: 'Scanning news articles...', icon: '📰', color: '#e8af34' },
+  { text: 'Checking government databases...', icon: '🏛️', color: '#6daa45' },
+  { text: 'Reading research papers...', icon: '🔬', color: '#4f98a3' },
+  { text: 'Collecting statistical data...', icon: '📊', color: '#d163a7' },
+  { text: 'Analyzing web content...', icon: '🌐', color: '#797876' },
+  { text: 'Cross-referencing sources...', icon: '🔗', color: '#e8af34' },
+  { text: 'Extracting key insights...', icon: '💡', color: '#4f98a3' },
+];
+
+const typingMessages = [
+  'Analyzing sources...', 'Processing content...', 'Extracting insights...',
+  'Cross-referencing data...', 'Computing confidence...', 'Building knowledge graph...',
+  'Identifying patterns...', 'Synthesizing findings...'
+];
+
+function showSearchAnimation() {
+  document.getElementById('liveSearchPanel').style.display = '';
+  searchItemCount = 0;
+  document.getElementById('searchItemsWrap').innerHTML = '';
+
+  // Add search items one by one with delay
+  let i = 0;
+  function addItem() {
+    if (i >= fakeSearchItems.length) { i = 0; }
+    const item = fakeSearchItems[i++];
+    const wrap = document.getElementById('searchItemsWrap');
+
+    // Keep max 4 visible — remove oldest
+    if (wrap.children.length >= 4) {
+      const old = wrap.children[0];
+      old.style.opacity = '0';
+      old.style.transform = 'translateY(-6px)';
+      old.style.transition = 'all .3s';
+      setTimeout(() => old.remove(), 300);
+    }
+
+    const el = document.createElement('div');
+    el.className = 'search-item';
+    const isLast = (i % 3 === 0); // every 3rd item show shimmer
+    el.innerHTML = `
+      <div class="search-item-icon" style="background:${item.color}22;color:${item.color}">${item.icon}</div>
+      <div class="search-item-text">${item.text}</div>
+      <div class="search-item-status status-checking">checking...</div>
+    `;
+    wrap.appendChild(el);
+
+    // After 1.2s mark as done
+    setTimeout(() => {
+      const s = el.querySelector('.search-item-status');
+      if (s) { s.textContent = '✓ done'; s.className = 'search-item-status status-done'; }
+    }, 1200);
+  }
+
+  searchAnimInterval = setInterval(addItem, 900);
+  addItem();
+
+  // Rotate typing messages
+  let ti = 0;
+  setInterval(() => {
+    const el = document.getElementById('typingText');
+    if (el) { el.textContent = typingMessages[ti++ % typingMessages.length]; }
+  }, 1800);
+}
+
+function updateSearchStage(status) {
+  const info = stageMessages[status];
+  if (info) {
+    const el = document.getElementById('searchStageLabel');
+    if (el) el.textContent = info.label;
+  }
+}
+
+function hideSearchAnimation() {
+  if (searchAnimInterval) { clearInterval(searchAnimInterval); searchAnimInterval = null; }
+  const panel = document.getElementById('liveSearchPanel');
+  if (panel) {
+    panel.style.opacity = '0';
+    panel.style.transform = 'translateY(-8px)';
+    panel.style.transition = 'all .4s';
+    setTimeout(() => { panel.style.display = 'none'; panel.style.opacity = ''; panel.style.transform = ''; }, 400);
+  }
+}
+
+// ──────────────────────────────────
+// HOOK INTO YOUR EXISTING FUNCTIONS
+// ──────────────────────────────────
+// In your startResearch() — after resetDashboard(); add:
+//   showSearchAnimation();
+//
+// In your updateDashboard(data) — inside status check add:
+//   updateSearchStage(data.status);
+//   if(data.status === 'completed' || data.status === 'failed') hideSearchAnimation();
+// ──────────────────────────────────
+</script>

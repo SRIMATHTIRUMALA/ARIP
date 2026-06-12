@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analytics — ARIP</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root{--bg:#171614;--surface:#1c1b19;--surface2:#22211f;--border:#393836;--divider:#262523;--text:#cdccca;--muted:#797876;--faint:#5a5957;--primary:#4f98a3;--success:#6daa45;--error:#d163a7;--gold:#e8af34;--blue:#5591c7;--font:'Inter',sans-serif;--mono:'JetBrains Mono',monospace}
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-font-smoothing:antialiased}
+  body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.6}
+  a{color:var(--primary);text-decoration:none}
+  .page{max-width:1060px;margin:0 auto;padding:2rem 1.5rem}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:2rem;flex-wrap:wrap}
+  .topbar-title{font-size:1.4rem;font-weight:700;color:var(--primary)}
+  .back-btn{display:inline-flex;align-items:center;gap:.4rem;padding:.45rem .9rem;border:1px solid var(--border);border-radius:.5rem;color:var(--muted);font-size:.8rem;cursor:pointer;background:none;font-family:var(--font);transition:color .15s,border-color .15s}
+  .back-btn:hover{color:var(--text);border-color:var(--muted)}
+  /* STAT CARDS */
+  .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem}
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:.75rem;padding:1.25rem 1.4rem}
+  .stat-label{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:.5rem}
+  .stat-value{font-size:2rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+  .stat-sub{font-size:.75rem;color:var(--faint);margin-top:.35rem}
+  /* CHARTS */
+  .charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.25rem}
+  .chart-card{background:var(--surface);border:1px solid var(--border);border-radius:.75rem;padding:1.4rem}
+  .chart-title{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:1rem}
+  .chart-card canvas{max-height:220px}
+  /* TABLE */
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:.75rem;padding:1.4rem;margin-bottom:1.25rem}
+  .card-title{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text);margin-bottom:.9rem}
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse}
+  thead tr{border-bottom:1px solid var(--border)}
+  th{text-align:left;padding:.5rem .75rem;font-size:.7rem;font-weight:700;color:var(--faint);text-transform:uppercase;letter-spacing:.07em;white-space:nowrap}
+  td{padding:.55rem .75rem;font-size:.83rem;border-bottom:1px solid var(--divider);vertical-align:top}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr:hover td{background:var(--surface2)}
+  .badge{display:inline-block;padding:.15rem .5rem;border-radius:.3rem;font-size:.7rem;font-weight:600}
+  .badge-high{background:color-mix(in oklab,#6daa45 20%,transparent);color:#6daa45}
+  .badge-mid{background:color-mix(in oklab,#e8af34 20%,transparent);color:#e8af34}
+  .badge-low{background:color-mix(in oklab,#d163a7 20%,transparent);color:#d163a7}
+  .empty{text-align:center;color:var(--faint);padding:2rem;font-size:.85rem}
+  @media(max-width:700px){.stats-grid{grid-template-columns:1fr 1fr}.charts-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="topbar">
+    <div class="topbar-title">📊 Research Analytics</div>
+    <button class="back-btn" onclick="window.location.href='/'">← Dashboard</button>
+  </div>
+
+  <!-- STAT CARDS -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Total Reports</div>
+      <div class="stat-value" id="statTotal" style="color:var(--primary)">—</div>
+      <div class="stat-sub">Completed researches</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Avg Confidence</div>
+      <div class="stat-value" id="statConf" style="color:var(--success)">—</div>
+      <div class="stat-sub">Across all reports</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Sources</div>
+      <div class="stat-value" id="statSources" style="color:var(--gold)">—</div>
+      <div class="stat-sub">Web pages collected</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Words Analyzed</div>
+      <div class="stat-value" id="statWords" style="color:var(--blue)">—</div>
+      <div class="stat-sub">Total content processed</div>
+    </div>
+  </div>
+
+  <!-- CHARTS ROW 1 -->
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">📅 Research Activity (Last 7 Days)</div>
+      <canvas id="activityChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">🎯 Confidence Distribution</div>
+      <canvas id="confDistChart"></canvas>
+    </div>
+  </div>
+
+  <!-- CHARTS ROW 2 -->
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">🌐 Top Source Domains</div>
+      <canvas id="domainsChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">📈 Confidence Trend Over Time</div>
+      <canvas id="trendChart"></canvas>
+    </div>
+  </div>
+
+  <!-- RECENT REPORTS TABLE -->
+  <div class="card">
+    <div class="card-title">Recent Reports</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Topic</th><th>Date</th><th>Confidence</th><th>Sources</th><th>Action</th></tr></thead>
+        <tbody id="recentTable"><tr><td colspan="6" class="empty">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const gridColor = 'rgba(255,255,255,0.06)';
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.font.size = 11;
+Chart.defaults.color = '#797876';
+
+async function loadAnalytics() {
+  const res = await fetch('/analytics/data');
+  const d = await res.json();
+
+  // Stats
+  document.getElementById('statTotal').textContent = d.total_reports;
+  document.getElementById('statConf').textContent = d.avg_confidence + '%';
+  document.getElementById('statSources').textContent = d.total_sources;
+  document.getElementById('statWords').textContent = d.total_words >= 1000
+    ? (d.total_words/1000).toFixed(1)+'k' : d.total_words;
+
+  // Chart 1 - Activity
+  new Chart(document.getElementById('activityChart'), {
+    type: 'bar',
+    data: {
+      labels: d.activity.labels,
+      datasets: [{ label: 'Reports', data: d.activity.data,
+        backgroundColor: '#4f98a3cc', borderColor: '#4f98a3',
+        borderWidth: 1, borderRadius: 4 }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, grid: { color: gridColor }, ticks: { stepSize: 1 } },
+        x: { grid: { display: false } } } }
+  });
+
+  // Chart 2 - Confidence Distribution
+  new Chart(document.getElementById('confDistChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['High (80-100%)', 'Medium (50-79%)', 'Low (0-49%)'],
+      datasets: [{ data: [d.conf_dist.high, d.conf_dist.mid, d.conf_dist.low],
+        backgroundColor: ['#6daa45cc','#e8af34cc','#d163a7cc'], borderWidth: 0 }]
+    },
+    options: { responsive: true, cutout: '60%',
+      plugins: { legend: { position: 'bottom', labels: { padding: 12, boxWidth: 10 } } } }
+  });
+
+  // Chart 3 - Top Domains
+  new Chart(document.getElementById('domainsChart'), {
+    type: 'bar',
+    data: {
+      labels: d.top_domains.labels,
+      datasets: [{ label: 'Times Used', data: d.top_domains.data,
+        backgroundColor: '#5591c7cc', borderColor: '#5591c7',
+        borderWidth: 1, borderRadius: 4 }]
+    },
+    options: { indexAxis: 'y', responsive: true,
+      plugins: { legend: { display: false } },
+      scales: { x: { grid: { color: gridColor } }, y: { grid: { display: false } } } }
+  });
+
+  // Chart 4 - Confidence Trend
+  new Chart(document.getElementById('trendChart'), {
+    type: 'line',
+    data: {
+      labels: d.trend.labels,
+      datasets: [{ label: 'Confidence %', data: d.trend.data,
+        borderColor: '#4f98a3', backgroundColor: '#4f98a320',
+        borderWidth: 2, pointRadius: 4, fill: true, tension: 0.4 }]
+    },
+    options: { responsive: true,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: false, min: 0, max: 100, grid: { color: gridColor } },
+        x: { grid: { display: false } } } }
+  });
+
+  // Recent Table
+  const tbody = document.getElementById('recentTable');
+  if (!d.recent || !d.recent.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="empty">No reports yet</td></tr>';
+    return;
+  }
+  tbody.innerHTML = d.recent.map((r, i) => {
+    const conf = r.confidence || 0;
+    const badge = conf >= 80 ? 'badge-high' : conf >= 50 ? 'badge-mid' : 'badge-low';
+    const date = r.date || '—';
+    return `<tr>
+      <td style="color:var(--faint)">${i+1}</td>
+      <td style="font-weight:500;max-width:220px">${r.topic}</td>
+      <td style="color:var(--muted)">${date}</td>
+      <td><span class="badge ${badge}">${conf}%</span></td>
+      <td style="color:var(--muted)">${r.sources}</td>
+      <td><a href="/report/${r.id}" target="_blank">Open ↗</a></td>
+    </tr>`;
+  }).join('');
+}
+
+loadAnalytics();
+</script>
+</body>
+</html>

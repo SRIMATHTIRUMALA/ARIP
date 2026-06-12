@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Research Report — ARIP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg:#171614;--surface:#1c1b19;--surface2:#22211f;--border:#393836;
+    --divider:#262523;--text:#cdccca;--muted:#797876;--faint:#5a5957;
+    --primary:#4f98a3;--success:#6daa45;--error:#d163a7;--gold:#e8af34;--blue:#5591c7;
+    --font:'Inter',sans-serif;--mono:'JetBrains Mono',monospace;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-font-smoothing:antialiased}
+  body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.6}
+  a{color:var(--primary);text-decoration:none}
+  .page{max-width:960px;margin:0 auto;padding:2rem 1.5rem}
+  .topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:2rem}
+  .topbar-title{font-size:1.4rem;font-weight:700;color:var(--primary);margin-bottom:.2rem}
+  .topbar-meta{font-size:.75rem;color:var(--muted)}
+  .topbar-actions{display:flex;gap:.75rem;align-items:center;flex-wrap:wrap}
+  .back-btn{display:inline-flex;align-items:center;gap:.4rem;padding:.45rem .9rem;border:1px solid var(--border);border-radius:.5rem;color:var(--muted);font-size:.8rem;white-space:nowrap;cursor:pointer;background:none;font-family:var(--font);transition:color .15s,border-color .15s}
+  .back-btn:hover{color:var(--text);border-color:var(--muted)}
+  .dl-btn{display:inline-flex;align-items:center;gap:.5rem;padding:.45rem 1rem;border-radius:.5rem;font-size:.8rem;font-weight:600;cursor:pointer;border:none;font-family:var(--font);transition:all .15s;white-space:nowrap}
+  .dl-pdf{background:var(--primary);color:#fff}
+  .dl-pdf:hover{background:#3d7d88}
+  .dl-json{background:var(--surface2);color:var(--muted);border:1px solid var(--border)}
+  .dl-json:hover{color:var(--text);border-color:var(--muted)}
+  .conf-banner{background:var(--surface);border:1px solid var(--border);border-radius:.75rem;padding:1.25rem 1.5rem;margin-bottom:1.5rem;display:flex;align-items:center;gap:1.5rem}
+  .conf-bar-wrap{flex:1}
+  .conf-bar-label{font-size:.7rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.5rem}
+  .conf-track{height:8px;background:var(--surface2);border-radius:999px;overflow:hidden}
+  .conf-fill{height:100%;border-radius:999px;background:var(--primary);transition:width 1.2s cubic-bezier(.16,1,.3,1)}
+  .conf-note{font-size:.75rem;color:var(--faint);margin-top:.4rem}
+  .conf-score{font-size:2.25rem;font-weight:700;color:var(--primary);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:.75rem;padding:1.4rem;margin-bottom:1.25rem}
+  .card-title{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin-bottom:.9rem}
+  .card-title.green{color:var(--success)}
+  .card-title.blue{color:var(--blue)}
+  .card-title.pink{color:var(--error)}
+  .card-title.gold{color:var(--gold)}
+  .card-title.teal{color:var(--primary)}
+  .card-title.white{color:var(--text)}
+  .summary-text{font-size:.9rem;color:var(--muted);line-height:1.8}
+  .row-item{display:flex;align-items:flex-start;gap:.6rem;padding:.45rem 0;border-bottom:1px solid var(--divider);font-size:.85rem;color:#9a9895}
+  .row-item:last-child{border-bottom:none}
+  .row-icon{flex-shrink:0;font-size:.7rem;margin-top:.3rem}
+  .empty-note{font-size:.82rem;color:var(--faint)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.25rem}
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse}
+  thead tr{border-bottom:1px solid var(--border)}
+  th{text-align:left;padding:.5rem .75rem;font-size:.7rem;font-weight:700;color:var(--faint);text-transform:uppercase;letter-spacing:.07em;white-space:nowrap}
+  td{padding:.55rem .75rem;font-size:.83rem;border-bottom:1px solid var(--divider);vertical-align:top}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr:hover td{background:var(--surface2)}
+  .no-data{text-align:center;color:var(--faint);padding:1.5rem}
+  .dominant-view{margin-top:1rem;padding:.75rem 1rem;background:var(--surface2);border-radius:.5rem;font-size:.83rem;color:var(--muted)}
+  .dominant-view strong{color:var(--primary)}
+  .subtask-item{display:flex;align-items:flex-start;gap:.6rem;padding:.4rem 0;border-bottom:1px solid var(--divider);font-size:.85rem;color:#9a9895}
+  .subtask-item:last-child{border-bottom:none}
+  .check{color:var(--success);flex-shrink:0}
+  .charts-section{margin-bottom:1.25rem}
+  .charts-section-title{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text);margin-bottom:1rem}
+  .charts-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem}
+  .chart-card{background:var(--surface);border:1px solid var(--border);border-radius:.75rem;padding:1.25rem}
+  .chart-card h3{font-size:.78rem;font-weight:600;color:var(--muted);margin-bottom:.9rem;text-transform:uppercase;letter-spacing:.05em}
+  .chart-card canvas{max-height:200px}
+  @media print{.no-print{display:none!important}}
+  @media(max-width:640px){.grid2{grid-template-columns:1fr}.conf-banner{flex-direction:column}.topbar-actions{width:100%}.charts-grid{grid-template-columns:1fr}}
+  .dl-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:999;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+  .dl-overlay.show{display:flex}
+  .dl-box{background:var(--surface);border:1px solid var(--border);border-radius:1rem;padding:2rem 2.5rem;text-align:center;display:flex;flex-direction:column;align-items:center;gap:1rem;min-width:280px}
+  .dl-spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  /* ── Mind Map ─────────────────────────────── */
+.mm-btn{padding:.35rem .85rem;background:var(--surface2);border:1px solid var(--border);border-radius:.4rem;font-size:.78rem;color:var(--muted);cursor:pointer;font-family:var(--font);transition:all .15s}
+.mm-btn:hover{border-color:var(--muted);color:var(--text)}
+.mm-btn-primary{background:rgba(79,152,163,.15);border-color:var(--primary);color:var(--primary)}
+.mm-btn-primary:hover{background:rgba(79,152,163,.25)}
+.mm-node:hover circle{filter:brightness(1.4)}
+.mm-label{pointer-events:none;dominant-baseline:middle;font-family:'Inter',sans-serif}
+  .dl-box p{font-size:.85rem;color:var(--muted)}
+  .dl-box strong{font-size:1rem;color:var(--text)}
+
+  /* ============ AI CHAT PANEL ============ */
+  .chat-section{margin-bottom:2rem}
+  .chat-card{background:var(--surface);border:1px solid var(--primary);border-radius:.75rem;overflow:hidden;box-shadow:0 0 0 1px rgba(79,152,163,.15),0 8px 32px rgba(0,0,0,.3)}
+  .chat-header{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.25rem;border-bottom:1px solid var(--border);background:linear-gradient(135deg,rgba(79,152,163,.08),transparent)}
+  .chat-header-left{display:flex;align-items:center;gap:.75rem}
+  .chat-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--primary),#3d7d88);display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0}
+  .chat-header-info h3{font-size:.85rem;font-weight:600;color:var(--text)}
+  .chat-header-info p{font-size:.72rem;color:var(--muted)}
+  .chat-status{display:flex;align-items:center;gap:.4rem;font-size:.72rem;color:var(--success)}
+  .chat-status-dot{width:6px;height:6px;border-radius:50%;background:var(--success);animation:pulse 2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  .chat-messages{height:360px;overflow-y:auto;padding:1.25rem;display:flex;flex-direction:column;gap:.85rem;scroll-behavior:smooth}
+  .chat-messages::-webkit-scrollbar{width:4px}
+  .chat-messages::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+  .msg{display:flex;gap:.65rem;align-items:flex-start;animation:msgIn .3s ease}
+  @keyframes msgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+  .msg.user{flex-direction:row-reverse}
+  .msg-avatar{width:26px;height:26px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:600}
+  .msg.ai .msg-avatar{background:linear-gradient(135deg,var(--primary),#3d7d88);color:#fff}
+  .msg.user .msg-avatar{background:var(--surface2);color:var(--muted);border:1px solid var(--border)}
+  .msg-bubble{max-width:82%;padding:.65rem .9rem;border-radius:.65rem;font-size:.83rem;line-height:1.65}
+  .msg.ai .msg-bubble{background:var(--surface2);color:var(--text);border:1px solid var(--border);border-top-left-radius:.15rem}
+  .msg.user .msg-bubble{background:rgba(79,152,163,.18);color:var(--text);border:1px solid rgba(79,152,163,.3);border-top-right-radius:.15rem}
+  .msg-time{font-size:.65rem;color:var(--faint);margin-top:.3rem;display:block}
+  .msg.user .msg-time{text-align:right}
+  .typing-indicator{display:flex;gap:.65rem;align-items:flex-start}
+  .typing-bubble{background:var(--surface2);border:1px solid var(--border);border-radius:.65rem;border-top-left-radius:.15rem;padding:.65rem .9rem;display:flex;gap:4px;align-items:center}
+  .typing-dot{width:6px;height:6px;border-radius:50%;background:var(--muted)}
+  .typing-dot:nth-child(1){animation:tdot 1.2s .0s ease-in-out infinite}
+  .typing-dot:nth-child(2){animation:tdot 1.2s .2s ease-in-out infinite}
+  .typing-dot:nth-child(3){animation:tdot 1.2s .4s ease-in-out infinite}
+  @keyframes tdot{0%,100%{transform:translateY(0);opacity:.4}50%{transform:translateY(-4px);opacity:1}}
+  .chat-suggestions{padding:.75rem 1.25rem;border-top:1px solid var(--divider);display:flex;gap:.5rem;flex-wrap:wrap}
+  .suggestion-chip{padding:.3rem .7rem;background:var(--surface2);border:1px solid var(--border);border-radius:999px;font-size:.72rem;color:var(--muted);cursor:pointer;transition:all .15s;white-space:nowrap}
+  .suggestion-chip:hover{border-color:var(--primary);color:var(--primary);background:rgba(79,152,163,.08)}
+  .chat-input-row{display:flex;gap:.6rem;padding:1rem 1.25rem;border-top:1px solid var(--border);background:var(--surface)}
+  .chat-input{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:.5rem;padding:.6rem .85rem;font-family:var(--font);font-size:.83rem;color:var(--text);outline:none;transition:border-color .15s,box-shadow .15s;resize:none}
+  .chat-input:focus{border-color:var(--primary);box-shadow:0 0 0 2px rgba(79,152,163,.15)}
+  .chat-input::placeholder{color:var(--faint)}
+  .chat-send-btn{padding:.6rem 1rem;background:var(--primary);color:#fff;border:none;border-radius:.5rem;font-size:.8rem;font-weight:600;cursor:pointer;font-family:var(--font);transition:background .15s;white-space:nowrap;display:flex;align-items:center;gap:.4rem;flex-shrink:0}
+  .chat-send-btn:hover{background:#3d7d88}
+  .chat-send-btn:disabled{background:var(--surface2);color:var(--faint);cursor:not-allowed}
+  .chat-disclaimer{font-size:.7rem;color:var(--faint);text-align:center;padding:.5rem 1.25rem .75rem;border-top:1px solid var(--divider)}
+
+  /* Citation styles */
+  .cite-style-btn{padding:.3rem .75rem;background:var(--surface2);border:1px solid var(--border);border-radius:.4rem;font-size:.78rem;font-weight:600;color:var(--muted);cursor:pointer;font-family:var(--font);transition:all .15s}
+  .cite-style-btn:hover{border-color:var(--primary);color:var(--primary)}
+  .active-cite{background:rgba(79,152,163,.15);border-color:var(--primary)!important;color:var(--primary)!important}
+  .cite-row{display:flex;align-items:flex-start;gap:.6rem;padding:.6rem .75rem;background:var(--surface2);border:1px solid var(--border);border-radius:.5rem;font-size:.8rem;color:var(--muted);line-height:1.6;transition:border-color .15s}
+  .cite-row:hover{border-color:var(--border)}
+  .cite-num{color:var(--primary);font-weight:700;flex-shrink:0;font-size:.75rem;min-width:22px;padding-top:.1rem}
+  .cite-text{flex:1}
+  .cite-copy-btn{flex-shrink:0;padding:.2rem .5rem;background:none;border:1px solid var(--border);border-radius:.35rem;font-size:.7rem;color:var(--muted);cursor:pointer;font-family:var(--font);transition:all .15s;white-space:nowrap}
+  .cite-copy-btn:hover{border-color:var(--primary);color:var(--primary)}
+
+</style>
+</head>
+<body>
+
+<div class="dl-overlay" id="dlOverlay">
+  <div class="dl-box">
+    <div class="dl-spinner"></div>
+    <strong>Generating PDF...</strong>
+    <p>Please wait while your report is prepared</p>
+  </div>
+</div>
+
+<div class="page" id="reportBody">
+
+  <div class="topbar">
+    <div>
+      <div class="topbar-title">{{ task.report.get('title', 'Research Report') }}</div>
+      <div class="topbar-meta">
+        Generated: {{ task.report.get('generated_at', '—') }}
+        &nbsp;·&nbsp; Task ID: {{ task.get('id', '—') }}
+        &nbsp;·&nbsp; {{ task.report.get('total_sources', 0) }} sources
+      </div>
+    </div>
+    <div class="topbar-actions no-print">
+      <button class="back-btn" onclick="window.location.href='/'">← Dashboard</button>
+      <button class="dl-btn dl-json" onclick="downloadJSON()">⬇ JSON</button>
+      <button class="dl-btn" onclick="downloadPPT()" style="background:#5591c7;color:#fff">📊 PPT</button>
+      <button class="dl-btn dl-json" onclick="showCitations()">📚 Citations</button>
+      <button class="dl-btn dl-pdf" onclick="downloadPDF()">⬇ Download PDF</button>
+      <a href="/report/{{ task.id }}/academic">
+  <button class="btn">📄 Academic Paper</button>
+</a>
+    </div>
+  </div>
+
+  <div class="conf-banner">
+    <div class="conf-bar-wrap">
+      <div class="conf-bar-label">Overall Research Confidence</div>
+      <div class="conf-track"><div class="conf-fill" id="confFill" style="width:0%"></div></div>
+      <div class="conf-note">{{ task.report.get('confidence_explanation', '') }}</div>
+    </div>
+    <div class="conf-score">{{ task.report.get('confidence_score', 0) }}%</div>
+  </div>
+
+    <div class="card">
+    <div class="card-title white">Executive Summary</div>
+    <p class="summary-text">{{ task.report.get('summary', 'Summary not available.') }}</p>
+  </div>
+
+  
+    
+  {% if task.get('images') %}
+  <div class="card" style="margin-bottom:1.25rem;">
+    <div class="card-title white">🖼️ Visual References</div>
+    <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:12px; margin-top:8px;">
+      {% for img in task.get('images', []) %}
+      <a href="{{ img.source }}" target="_blank">
+        <img src="{{ img.url }}"
+             alt="{{ img.alt }}"
+             style="width:100%; height:180px; object-fit:cover; border-radius:8px; cursor:pointer;"
+             onerror="this.style.display='none'">
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title green">Key Findings</div>
+      {% for f in task.report.get('key_findings', []) %}
+        <div class="row-item"><span class="row-icon" style="color:#6daa45">◆</span><span>{{ f }}</span></div>
+      {% else %}<div class="empty-note">No findings available</div>{% endfor %}
+    </div>
+    <div class="card">
+      <div class="card-title blue">Statistics</div>
+      {% for s in task.report.get('statistics', []) %}
+        <div class="row-item"><span class="row-icon" style="color:#5591c7">▸</span><span>{{ s }}</span></div>
+      {% else %}<div class="empty-note">No statistics available</div>{% endfor %}
+    </div>
+    <div class="card">
+      <div class="card-title pink">Challenges</div>
+      {% for c in task.report.get('challenges', []) %}
+        <div class="row-item"><span class="row-icon" style="color:#d163a7">⚠</span><span>{{ c }}</span></div>
+      {% else %}<div class="empty-note">No challenges listed</div>{% endfor %}
+    </div>
+    <div class="card">
+      <div class="card-title gold">Opportunities</div>
+      {% for o in task.report.get('opportunities', []) %}
+        <div class="row-item"><span class="row-icon" style="color:#e8af34">✦</span><span>{{ o }}</span></div>
+      {% else %}<div class="empty-note">No opportunities listed</div>{% endfor %}
+    </div>
+  </div>
+
+  <div class="charts-section no-print">
+    <div class="charts-section-title">Data Visualizations</div>
+    <div class="charts-grid">
+      <div class="chart-card">
+        <h3>Source Credibility</h3>
+        <canvas id="credChart"></canvas>
+        <p style="font-size:.72rem;color:var(--faint);margin-top:.75rem;line-height:1.5">
+          📌 How trustworthy is each website? Higher % = more reliable source
+        </p>
+      </div>
+      <div class="chart-card">
+        <h3>Research Breakdown</h3>
+        <canvas id="breakdownChart"></canvas>
+        <p style="font-size:.72rem;color:var(--faint);margin-top:.75rem;line-height:1.5">
+          📌 What type of content did AI find?
+        </p>
+      </div>
+      <div class="chart-card">
+        <h3>Content Depth</h3>
+        <canvas id="depthChart"></canvas>
+        <p style="font-size:.72rem;color:var(--faint);margin-top:.75rem;line-height:1.5">
+          📌 How much text was collected per website?
+        </p>
+      </div>
+    </div>
+  </div>
+<!-- 🗺️ MIND MAP -->
+<div class="no-print" id="mindmapSection" style="margin-bottom:1.25rem">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:.75rem">
+    <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text)">🗺️ Research Mind Map</div>
+    <div style="display:flex;gap:.5rem">
+      <button onclick="resetMindMap()" class="mm-btn">⟳ Reset</button>
+      <button onclick="exportMindMap()" class="mm-btn mm-btn-primary">📥 Export SVG</button>
+    </div>
+  </div>
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:.75rem;overflow:hidden;position:relative">
+    <svg id="mindMapSvg" style="width:100%;height:500px;cursor:grab;display:block"></svg>
+    <div id="mmTooltip" style="display:none;position:absolute;background:var(--surface2);border:1px solid var(--border);border-radius:.5rem;padding:.6rem .85rem;font-size:.78rem;color:var(--text);max-width:260px;pointer-events:none;z-index:10;line-height:1.5;box-shadow:0 4px 16px rgba(0,0,0,.4)"></div>
+  </div>
+  <div style="display:flex;gap:1rem;flex-wrap:wrap;margin-top:.65rem;padding:.6rem .9rem;background:var(--surface);border:1px solid var(--border);border-radius:.5rem;align-items:center">
+    <span style="font-size:.72rem;color:var(--muted);display:flex;align-items:center;gap:.35rem"><span style="width:9px;height:9px;border-radius:50%;background:#4f98a3;display:inline-block"></span>Topic</span>
+    <span style="font-size:.72rem;color:var(--muted);display:flex;align-items:center;gap:.35rem"><span style="width:9px;height:9px;border-radius:50%;background:#6daa45;display:inline-block"></span>Findings</span>
+    <span style="font-size:.72rem;color:var(--muted);display:flex;align-items:center;gap:.35rem"><span style="width:9px;height:9px;border-radius:50%;background:#5591c7;display:inline-block"></span>Statistics</span>
+    <span style="font-size:.72rem;color:var(--muted);display:flex;align-items:center;gap:.35rem"><span style="width:9px;height:9px;border-radius:50%;background:#d163a7;display:inline-block"></span>Challenges</span>
+    <span style="font-size:.72rem;color:var(--muted);display:flex;align-items:center;gap:.35rem"><span style="width:9px;height:9px;border-radius:50%;background:#e8af34;display:inline-block"></span>Opportunities</span>
+    <span style="font-size:.72rem;color:var(--muted);display:flex;align-items:center;gap:.35rem"><span style="width:9px;height:9px;border-radius:50%;background:#5a5957;display:inline-block"></span>Sources</span>
+    <span style="font-size:.72rem;color:var(--faint);margin-left:auto">💡 Scroll=zoom · Drag=pan · Click source=open</span>
+  </div>
+</div>
+  <div class="card">
+    <div class="card-title white">Source Comparison</div>
+    <div class="grid2" style="margin-bottom:0">
+      <div>
+        <div style="font-size:.8rem;font-weight:600;color:var(--success);margin-bottom:.6rem">✓ Agreements</div>
+        {% for a in task.report.get('agreements', []) %}
+          <div class="row-item"><span class="row-icon" style="color:#6daa45">✓</span><span>{{ a }}</span></div>
+        {% else %}<div class="empty-note">Not enough sources to compare</div>{% endfor %}
+      </div>
+      <div>
+        <div style="font-size:.8rem;font-weight:600;color:var(--error);margin-bottom:.6rem">⚠ Contradictions</div>
+        {% if task.report.get('contradictions') %}
+          {% for c in task.report.get('contradictions', []) %}
+            <div class="row-item"><span class="row-icon" style="color:#d163a7">⚠</span><span>{{ c }}</span></div>
+          {% endfor %}
+        {% else %}<div class="empty-note">No major contradictions found</div>{% endif %}
+      </div>
+    </div>
+    {% if task.report.get('dominant_view') %}
+    <div class="dominant-view"><strong>Dominant View:</strong> {{ task.report.get('dominant_view') }}</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-title white">Sources Collected ({{ task.report.get('total_sources', 0) }})</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Domain</th><th>Words</th><th>Research Query</th><th>Link</th></tr></thead>
+        <tbody>
+          {% for s in task.report.get('sources', []) %}
+          <tr>
+            <td style="color:var(--faint)">{{ loop.index }}</td>
+            <td style="font-weight:500">{{ s.get('domain', '—') }}</td>
+            <td style="font-variant-numeric:tabular-nums;color:var(--muted)">{{ s.get('word_count', 0) }}</td>
+            <td style="color:var(--muted);max-width:200px">{{ s.get('query', '')[:55] }}</td>
+            <td><a href="{{ s.get('url', '#') }}" target="_blank" rel="noopener noreferrer">Open ↗</a></td>
+          </tr>
+          {% else %}<tr><td colspan="5" class="no-data">No sources recorded</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if task.report.get('follow_up_questions') %}
+  <div class="card">
+    <div class="card-title teal">Suggested Follow-Up Research</div>
+    {% for q in task.report.get('follow_up_questions', []) %}
+      <div class="row-item">
+        <span class="row-icon" style="color:var(--primary)">{{ loop.index }}.</span>
+        <span>{{ q }}</span>
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="card">
+    <div class="card-title white">Research Plan Executed</div>
+    {% for t in task.report.get('subtasks_completed', []) %}
+      <div class="subtask-item"><span class="check">✓</span><span>{{ t }}</span></div>
+    {% else %}<div class="empty-note">No subtasks recorded</div>{% endfor %}
+  </div>
+
+  {% if task.report.get('error_log') %}
+  <div class="card">
+    <div class="card-title pink">Transparency Log</div>
+    {% for e in task.report.get('error_log', []) %}
+      <div style="font-family:var(--mono);font-size:.78rem;color:var(--muted);padding:.25rem 0;border-bottom:1px solid var(--divider)">⚠ {{ e }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- ============ AI FOLLOW-UP CHAT ============ -->
+  <div class="chat-section no-print">
+    <div class="card-title teal" style="margin-bottom:.75rem;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;">
+      
+
+<script>
+  // Confidence bar animation
+  window.addEventListener('load', () => {
+    const score = parseInt("{{ task.report.get('confidence_score', 0) }}") || 0;
+    setTimeout(() => {
+      const fill = document.getElementById('confFill');
+      if(fill) fill.style.width = score + '%';
+    }, 300);
+
+    // Set topic label in chat welcome
+    const topic = "{{ task.get('topic', 'this topic') }}";
+    const lbl = document.getElementById('reportTopicLabel');
+    if(lbl && topic) lbl.textContent = topic;
+  });
+
+  // Charts
+  (function(){
+    const cd = {{ task.get('charts_data', {}) | tojson }};
+    if(!cd || !Object.keys(cd).length) return;
+    const gridColor = 'rgba(255,255,255,0.06)';
+    Chart.defaults.font.family = "'Inter', sans-serif";
+    Chart.defaults.font.size = 11;
+    Chart.defaults.color = '#797876';
+    if(cd.source_credibility && document.getElementById('credChart')){
+      const d = cd.source_credibility;
+      new Chart(document.getElementById('credChart'),{
+        type:'bar',
+        data:{labels:d.labels,datasets:[{label:d.label,data:d.data,backgroundColor:d.color+'cc',borderColor:d.color,borderWidth:1,borderRadius:4}]},
+        options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,max:100,grid:{color:gridColor}},x:{grid:{display:false},ticks:{maxRotation:30}}}}
+      });
+    }
+    if(cd.research_breakdown && document.getElementById('breakdownChart')){
+      const d = cd.research_breakdown;
+      new Chart(document.getElementById('breakdownChart'),{
+        type:'doughnut',
+        data:{labels:d.labels,datasets:[{data:d.data,backgroundColor:d.colors,borderWidth:0}]},
+        options:{responsive:true,plugins:{legend:{position:'bottom',labels:{padding:10,boxWidth:10}}},cutout:'60%'}
+      });
+    }
+    if(cd.source_depth && document.getElementById('depthChart')){
+      const d = cd.source_depth;
+      new Chart(document.getElementById('depthChart'),{
+        type:'bar',
+        data:{labels:d.labels,datasets:[{label:d.label,data:d.data,backgroundColor:d.color+'cc',borderColor:d.color,borderWidth:1,borderRadius:4}]},
+        options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{color:gridColor}},y:{grid:{display:false}}}}
+      });
+    }
+  })();
+
+  // PDF / JSON
+  function downloadPDF() {
+    document.getElementById('dlOverlay').classList.add('show');
+    const element = document.getElementById('reportBody');
+    const title = (document.title || 'Research_Report').replace(/[^a-zA-Z0-9 ]/g, '_');
+    const opt = {
+      margin:[10,10,10,10],
+      filename:title+'_ARIP.pdf',
+      image:{type:'jpeg',quality:0.98},
+      html2canvas:{scale:2,backgroundColor:'#171614',useCORS:true},
+      jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}
+    };
+    html2pdf().set(opt).from(element).save().then(()=>{
+      document.getElementById('dlOverlay').classList.remove('show');
+    }).catch(()=>{
+      document.getElementById('dlOverlay').classList.remove('show');
+      alert('PDF generation failed.');
+    });
+  }
+
+  // ── PPT Export ──────────────────────────────────────────────
+  const _EXPORT_TASK_ID = "{{ task.get('id', '') }}";
+  let _currentCiteStyle = 'apa';
+  let _currentCitations = [];
+
+  function downloadPPT() {
+    const overlay = document.getElementById('dlOverlay');
+    overlay.querySelector('strong').textContent = 'Generating PowerPoint...';
+    overlay.querySelector('p').textContent = 'Building slides from your research data';
+    overlay.classList.add('show');
+    window.location.href = '/report/' + _EXPORT_TASK_ID + '/export/ppt';
+    setTimeout(() => overlay.classList.remove('show'), 4000);
+  }
+
+  // ── Citation Panel ───────────────────────────────────────────
+  function showCitations() {
+    const panel = document.getElementById('citationPanel');
+    if (panel.style.display === 'none') {
+      panel.style.display = 'block';
+      setTimeout(() => panel.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+      loadCitations('apa');
+    } else {
+      panel.style.display = 'none';
+    }
+  }
+
+  async function loadCitations(style) {
+    _currentCiteStyle = style;
+    document.querySelectorAll('.cite-style-btn').forEach(b => b.classList.remove('active-cite'));
+    const btn = document.getElementById('cite-' + style);
+    if (btn) btn.classList.add('active-cite');
+
+    const container = document.getElementById('citationsList');
+    container.innerHTML = '<div style="color:var(--faint);font-size:.83rem;padding:.5rem 0">⏳ Loading citations...</div>';
+
+    try {
+      const res  = await fetch('/report/' + _EXPORT_TASK_ID + '/citations?style=' + style);
+      const data = await res.json();
+
+      if (data.error) {
+        container.innerHTML = `<div style="color:var(--error);font-size:.83rem">${data.error}</div>`;
+        return;
+      }
+
+      _currentCitations = data.citations;
+      container.innerHTML = '';
+
+      // Style label header
+      const styleNames = { apa: 'APA 7th Edition', ieee: 'IEEE', mla: 'MLA 9th Edition', harvard: 'Harvard' };
+      const header = document.createElement('div');
+      header.style.cssText = 'font-size:.72rem;color:var(--muted);margin-bottom:.4rem;font-weight:600';
+      header.textContent = `${styleNames[style] || style.toUpperCase()} — ${data.count} references`;
+      container.appendChild(header);
+
+      data.citations.forEach((c, i) => {
+        const row = document.createElement('div');
+        row.className = 'cite-row';
+        row.innerHTML = `
+          <span class="cite-num">${i + 1}.</span>
+          <span class="cite-text">${c}</span>
+          <button class="cite-copy-btn" onclick="copySingleCite(${i})">📋 Copy</button>`;
+        container.appendChild(row);
+      });
+
+    } catch (e) {
+      container.innerHTML = '<div style="color:var(--error);font-size:.83rem">⚠️ Failed to load. Is Flask running?</div>';
+    }
+  }
+
+  function copySingleCite(index) {
+    if (!_currentCitations[index]) return;
+    navigator.clipboard.writeText(_currentCitations[index]).then(() => {
+      // Brief toast feedback
+      const btns = document.querySelectorAll('.cite-copy-btn');
+      if (btns[index]) {
+        const orig = btns[index].textContent;
+        btns[index].textContent = '✅ Copied!';
+        btns[index].style.color = 'var(--success)';
+        btns[index].style.borderColor = 'var(--success)';
+        setTimeout(() => {
+          btns[index].textContent = orig;
+          btns[index].style.color = '';
+          btns[index].style.borderColor = '';
+        }, 1500);
+      }
+    });
+  }
+
+  function copyAllCitations() {
+    if (!_currentCitations.length) { alert('Load citations first!'); return; }
+    const text = _currentCitations.map((c, i) => `${i + 1}. ${c}`).join('\n\n');
+    navigator.clipboard.writeText(text).then(() => {
+      alert(`✅ ${_currentCitations.length} citations copied to clipboard!`);
+    });
+  }
+
+  function downloadCitationsTxt() {
+    window.location.href = '/report/' + _EXPORT_TASK_ID + '/citations/download?style=' + _currentCiteStyle;
+  }
+
+  function downloadJSON() {
+    const taskId = "{{ task.get('id', '') }}";
+    const a = document.createElement('a');
+    a.href = '/report/' + taskId + '/json';
+    a.download = 'report_' + taskId + '.json';
+    a.click();
+  }
+
+  // ============ CHAT LOGIC ============
+  const TASK_ID = "{{ task.get('id', '') }}";
+  let chatHistory = [];
+  let isChatLoading = false;
+
+  function getTime() {
+    return new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  }
+
+  function appendMsg(role, text) {
+    const wrap = document.getElementById('chatMessages');
+    const div = document.createElement('div');
+    div.className = 'msg ' + role;
+    const avatar = role === 'ai' ? '🤖' : 'You';
+    // Convert **bold** markdown to <strong>
+    const html = text
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\n/g, '<br>');
+    div.innerHTML = `
+      <div class="msg-avatar">${avatar}</div>
+      <div>
+        <div class="msg-bubble">${html}</div>
+        <span class="msg-time">${getTime()}</span>
+      </div>`;
+    wrap.appendChild(div);
+    wrap.scrollTop = wrap.scrollHeight;
+    return div;
+  }
+
+  function showTyping() {
+    const wrap = document.getElementById('chatMessages');
+    const div = document.createElement('div');
+    div.className = 'typing-indicator';
+    div.id = 'typingIndicator';
+    div.innerHTML = `
+      <div class="msg-avatar" style="background:linear-gradient(135deg,var(--primary),#3d7d88);color:#fff;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.75rem;flex-shrink:0;">🤖</div>
+      <div class="typing-bubble">
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+      </div>`;
+    wrap.appendChild(div);
+    wrap.scrollTop = wrap.scrollHeight;
+  }
+
+  function hideTyping() {
+    const t = document.getElementById('typingIndicator');
+    if(t) t.remove();
+  }
+
+  function setLoading(val) {
+    isChatLoading = val;
+    const btn = document.getElementById('chatSendBtn');
+    const inp = document.getElementById('chatInput');
+    btn.disabled = val;
+    inp.disabled = val;
+    btn.textContent = val ? '...Thinking' : '➤ Send';
+  }
+
+  async function sendChatMessage() {
+    if(isChatLoading) return;
+    const inp = document.getElementById('chatInput');
+    const question = inp.value.trim();
+    if(!question) return;
+
+    // Hide suggestions after first message
+    document.getElementById('chatSuggestions').style.display = 'none';
+
+    inp.value = '';
+    inp.style.height = 'auto';
+    appendMsg('user', question);
+    chatHistory.push({role:'user', content:question});
+    setLoading(true);
+    showTyping();
+
+    try {
+      const res = await fetch(`/report/${TASK_ID}/chat`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({question: question, history: chatHistory.slice(-8)})
+      });
+      const data = await res.json();
+      hideTyping();
+      if(data.error) {
+        appendMsg('ai', '⚠️ Sorry, I couldn\'t process that. Please try again.');
+      } else {
+        appendMsg('ai', data.answer);
+        chatHistory.push({role:'assistant', content:data.answer});
+      }
+    } catch(e) {
+      hideTyping();
+      appendMsg('ai', '⚠️ Network error. Make sure the Flask server is running.');
+    }
+    setLoading(false);
+  }
+
+  function sendSuggestion(el) {
+    const inp = document.getElementById('chatInput');
+    inp.value = el.textContent.replace(/^[^a-zA-Z]+/, '').trim();
+    sendChatMessage();
+  }
+
+  function handleChatKey(e) {
+    if(e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendChatMessage();
+    }
+  }
+
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+  }
+  // ══ MIND MAP ══════════════════════════════════
+function buildMindMap() {
+  const svg = document.getElementById('mindMapSvg');
+  if (!svg) return;
+  const report = {{ task.get('report', {}) | tojson }};
+  const topic  = "{{ task.get('topic', 'Research') | e }}";
+  if (!report || !Object.keys(report).length) {
+    const sec = document.getElementById('mindmapSection');
+    if (sec) sec.style.display = 'none';
+    return;
+  }
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  const W = svg.getBoundingClientRect().width || 860;
+  const H = 500;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const cx = W/2, cy = H/2;
+  const C = {root:'#4f98a3',find:'#6daa45',stat:'#5591c7',chal:'#d163a7',opp:'#e8af34',src:'#5a5957',cat:'#797876'};
+  const R = {root:32,cat:20,child:13,src:11};
+  const nodes=[],links=[];
+  let uid=0;
+  function mk(label,type,url,pid){const n={id:uid++,label,type,url:url||null,parentId:pid};nodes.push(n);if(pid!==undefined)links.push({s:pid,t:n.id,type});return n.id;}
+  const trunc=(s,n)=>s&&s.length>n?s.slice(0,n)+'…':(s||'');
+  const rootId=mk(topic,'root');
+  [{key:'key_findings',label:'🔍 Findings',type:'find',max:5},{key:'statistics',label:'📊 Statistics',type:'stat',max:4},{key:'challenges',label:'⚠ Challenges',type:'chal',max:4},{key:'opportunities',label:'✦ Opportunities',type:'opp',max:4}]
+  .forEach(cat=>{const items=report[cat.key]||[];if(!items.length)return;const cid=mk(cat.label,'cat',null,rootId);items.slice(0,cat.max).forEach(i=>mk(trunc(i,40),cat.type,null,cid));});
+  const srcs=(report.sources||[]).slice(0,6);
+  if(srcs.length){const sc=mk('🔗 Sources','cat',null,rootId);srcs.forEach(s=>mk(s.domain||'?','src',s.url,sc));}
+  const byP={};
+  nodes.forEach(n=>{if(n.parentId!==undefined){byP[n.parentId]=byP[n.parentId]||[];byP[n.parentId].push(n.id);}});
+  const pos={};pos[rootId]={x:cx,y:cy};
+  const cl=byP[rootId]||[];const cstep=(2*Math.PI)/Math.max(cl.length,1);const r1=Math.min(W,H)*0.25;
+  cl.forEach((cid,i)=>{const a=i*cstep-Math.PI/2;pos[cid]={x:cx+r1*Math.cos(a),y:cy+r1*Math.sin(a)};});
+  cl.forEach((cid,ci)=>{const kids=byP[cid]||[];if(!kids.length)return;const pa=ci*cstep-Math.PI/2;const sp=Math.min(Math.PI*0.5,kids.length*0.3);const sa=pa-sp/2;const ta=kids.length>1?sp/(kids.length-1):0;const r2=Math.min(W,H)*0.45;kids.forEach((kid,ki)=>{const a=sa+ki*ta;pos[kid]={x:cx+r2*Math.cos(a),y:cy+r2*Math.sin(a)};});});
+  const NS='http://www.w3.org/2000/svg';
+  let vx=0,vy=0,vs=1,drag=false,ds=null,vs0=null;
+  const g=document.createElementNS(NS,'g');g.id='mmG';svg.appendChild(g);
+  function applyT(){g.setAttribute('transform',`translate(${vx},${vy}) scale(${vs})`);}
+  links.forEach(lk=>{const sp=pos[lk.s],tp=pos[lk.t];if(!sp||!tp)return;const el=document.createElementNS(NS,'path');el.setAttribute('d',`M${sp.x},${sp.y} Q${(sp.x+tp.x)/2},${sp.y} ${tp.x},${tp.y}`);el.setAttribute('fill','none');el.setAttribute('stroke',C[lk.type]||'#5a5957');el.setAttribute('stroke-width','1.5');el.setAttribute('stroke-opacity','0.3');g.appendChild(el);});
+  const tip=document.getElementById('mmTooltip');
+  nodes.forEach(n=>{const p=pos[n.id];if(!p)return;const r=n.type==='root'?R.root:n.type==='cat'?R.cat:n.type==='src'?R.src:R.child;const col=C[n.type]||C.cat;const grp=document.createElementNS(NS,'g');grp.setAttribute('class','mm-node');grp.setAttribute('transform',`translate(${p.x},${p.y})`);const circle=document.createElementNS(NS,'circle');circle.setAttribute('r',r);circle.setAttribute('fill',col+'22');circle.setAttribute('stroke',col);circle.setAttribute('stroke-width',n.type==='root'?'2.5':'1.5');grp.appendChild(circle);const isLeaf=n.type!=='root'&&n.type!=='cat';const maxC=n.type==='root'?18:n.type==='cat'?13:22;const lt=n.label.length>maxC?n.label.slice(0,maxC)+'…':n.label;const fs=n.type==='root'?11:n.type==='cat'?9.5:8.5;const txt=document.createElementNS(NS,'text');txt.setAttribute('font-size',fs);txt.setAttribute('class','mm-label');if(isLeaf){const pp=pos[n.parentId];let lx=0,ly=0;if(pp){const dx=p.x-pp.x,dy=p.y-pp.y;const len=Math.sqrt(dx*dx+dy*dy)||1;lx=(dx/len)*(r+6);ly=(dy/len)*(r+6);}txt.setAttribute('x',lx);txt.setAttribute('y',ly);txt.setAttribute('fill','#9a9895');txt.setAttribute('text-anchor',lx>2?'start':lx<-2?'end':'middle');}else{txt.setAttribute('x',0);txt.setAttribute('y',0);txt.setAttribute('fill',n.type==='root'?'#cdccca':col);txt.setAttribute('font-weight','600');txt.setAttribute('text-anchor','middle');}txt.textContent=lt;grp.appendChild(txt);grp.addEventListener('mouseenter',()=>{tip.style.display='block';tip.innerHTML=n.url?`<strong style="color:var(--primary)">${n.label}</strong><br><span style="color:var(--faint);font-size:.7rem">Click to open ↗</span>`:`<strong style="color:var(--primary)">${n.label}</strong>`;});grp.addEventListener('mousemove',e=>{const rect=svg.getBoundingClientRect();tip.style.left=(e.clientX-rect.left+14)+'px';tip.style.top=(e.clientY-rect.top+14)+'px';});grp.addEventListener('mouseleave',()=>{tip.style.display='none';});if(n.url){grp.addEventListener('click',()=>window.open(n.url,'_blank','noopener'));grp.style.cursor='pointer';}g.appendChild(grp);});
+  svg.addEventListener('mousedown',e=>{drag=true;ds={x:e.clientX,y:e.clientY};vs0={x:vx,y:vy};svg.style.cursor='grabbing';});
+  window.addEventListener('mousemove',e=>{if(!drag)return;vx=vs0.x+(e.clientX-ds.x);vy=vs0.y+(e.clientY-ds.y);applyT();});
+  window.addEventListener('mouseup',()=>{drag=false;svg.style.cursor='grab';});
+  svg.addEventListener('wheel',e=>{e.preventDefault();vs=Math.min(Math.max(vs*(e.deltaY>0?0.9:1.1),0.25),3);applyT();},{passive:false});
+  window._mmReset=()=>{vx=0;vy=0;vs=1;applyT();};
+}
+window.addEventListener('load', buildMindMap);
+function resetMindMap(){if(window._mmReset)window._mmReset();}
+function exportMindMap(){const svg=document.getElementById('mindMapSvg');const data=new XMLSerializer().serializeToString(svg);const blob=new Blob([data],{type:'image/svg+xml'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='ARIP_MindMap.svg';a.click();URL.revokeObjectURL(url);}
+// ══ END MIND MAP ══════════════════════════════
+</script>
+
+
+  <!-- ============================================================ -->
+  <!-- CITATION GENERATOR PANEL                                     -->
+  <!-- ============================================================ -->
+  <div id="citationPanel" style="display:none;margin-bottom:1.5rem" class="no-print">
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:.75rem">
+        <div class="card-title teal" style="margin:0">📚 Citation Generator</div>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+          <button onclick="loadCitations('apa')"     id="cite-apa"     class="cite-style-btn active-cite">APA</button>
+          <button onclick="loadCitations('ieee')"    id="cite-ieee"    class="cite-style-btn">IEEE</button>
+          <button onclick="loadCitations('mla')"     id="cite-mla"     class="cite-style-btn">MLA</button>
+          <button onclick="loadCitations('harvard')" id="cite-harvard" class="cite-style-btn">Harvard</button>
+        </div>
+        <div style="display:flex;gap:.5rem">
+          <button onclick="copyAllCitations()"
+            style="padding:.35rem .85rem;background:var(--primary);color:#fff;border:none;border-radius:.4rem;font-size:.78rem;cursor:pointer;font-family:var(--font)">
+            📋 Copy All
+          </button>
+          <button onclick="downloadCitationsTxt()"
+            style="padding:.35rem .85rem;background:var(--surface2);color:var(--muted);border:1px solid var(--border);border-radius:.4rem;font-size:.78rem;cursor:pointer;font-family:var(--font)">
+            ⬇ Download .txt
+          </button>
+        </div>
+      </div>
+      <div id="citationsList" style="display:flex;flex-direction:column;gap:.6rem">
+        <div style="color:var(--faint);font-size:.83rem;padding:.5rem 0">
+          Select a citation style above to generate formatted references for all sources...
+        </div>
+      </div>
+      <div style="margin-top:1rem;padding:.65rem .9rem;background:var(--surface2);border-radius:.5rem;font-size:.75rem;color:var(--faint)">
+        💡 Citations are auto-generated from collected sources. Verify URLs before academic submission.
+      </div>
+    </div>
+  </div>
+  <!-- ============================================================ -->
+
+  <!-- ============================================================ -->
+  <!-- AI FOLLOW-UP CHAT PANEL                                      -->
+  <!-- ============================================================ -->
+  <div class="no-print" style="margin-bottom:2rem">
+    <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--primary);margin-bottom:.75rem">
+      🤖 Ask AI About This Research
+    </div>
+    <div id="chatCard" style="background:var(--surface);border:1px solid var(--primary);border-radius:.75rem;overflow:hidden;box-shadow:0 0 0 1px rgba(79,152,163,.12),0 8px 32px rgba(0,0,0,.28)">
+
+      <!-- Header -->
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:1rem 1.25rem;border-bottom:1px solid var(--border);background:linear-gradient(135deg,rgba(79,152,163,.07),transparent)">
+        <div style="display:flex;align-items:center;gap:.75rem">
+          <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--primary),#3d7d88);display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0">🤖</div>
+          <div>
+            <div style="font-size:.85rem;font-weight:600;color:var(--text)">ARIP Research Assistant</div>
+            <div style="font-size:.72rem;color:var(--muted)">Ask anything about this report — findings, sources, statistics</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:.4rem;font-size:.72rem;color:var(--success)">
+          <div style="width:6px;height:6px;border-radius:50%;background:var(--success);animation:arip-pulse 2s ease-in-out infinite"></div>
+          Ready
+        </div>
+      </div>
+
+      <!-- Messages window -->
+      <div id="chatMessages" style="height:340px;overflow-y:auto;padding:1.25rem;display:flex;flex-direction:column;gap:.85rem;scroll-behavior:smooth">
+        <div style="display:flex;gap:.65rem;align-items:flex-start;animation:arip-msgIn .3s ease">
+          <div style="width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--primary),#3d7d88);color:#fff;display:flex;align-items:center;justify-content:center;font-size:.75rem;flex-shrink:0">🤖</div>
+          <div>
+            <div style="background:var(--surface2);border:1px solid var(--border);border-radius:.65rem;border-top-left-radius:.15rem;padding:.65rem .9rem;font-size:.83rem;line-height:1.65;color:var(--text);max-width:82%">
+              👋 Hi! I've read the full research report on
+              <strong style="color:var(--primary)" id="chatTopicLabel">this topic</strong>.<br><br>
+              Ask me about findings, statistics, sources, challenges — or ask me to
+              <em>write an introduction paragraph</em> for your assignment!
+            </div>
+            <span style="font-size:.65rem;color:var(--faint);margin-top:.3rem;display:block">ARIP Assistant</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Suggestion chips -->
+      <div id="chatSuggestions" style="padding:.75rem 1.25rem;border-top:1px solid var(--divider);display:flex;gap:.5rem;flex-wrap:wrap">
+        <span class="arip-chip" onclick="sendSuggestion(this)">📋 Summarize key findings</span>
+        <span class="arip-chip" onclick="sendSuggestion(this)">📊 What statistics were found?</span>
+        <span class="arip-chip" onclick="sendSuggestion(this)">⚠️ What are the main challenges?</span>
+        <span class="arip-chip" onclick="sendSuggestion(this)">✅ Which sources are most credible?</span>
+        <span class="arip-chip" onclick="sendSuggestion(this)">🔁 What do sources agree on?</span>
+        <span class="arip-chip" onclick="sendSuggestion(this)">✍️ Write an introduction paragraph</span>
+      </div>
+
+      <!-- Input row -->
+      <div style="display:flex;gap:.6rem;padding:1rem 1.25rem;border-top:1px solid var(--border);background:var(--surface)">
+        <textarea id="chatInput" rows="1"
+          placeholder="Ask about findings, statistics, sources — or ask me to write something..."
+          onkeydown="handleChatKey(event)"
+          oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,100)+'px'"
+          style="flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:.5rem;padding:.6rem .85rem;font-family:var(--font);font-size:.83rem;color:var(--text);outline:none;resize:none;line-height:1.5;transition:border-color .15s,box-shadow .15s"
+          onfocus="this.style.borderColor='var(--primary)';this.style.boxShadow='0 0 0 2px rgba(79,152,163,.15)'"
+          onblur="this.style.borderColor='var(--border)';this.style.boxShadow='none'"
+        ></textarea>
+        <button id="chatSendBtn" onclick="sendChatMessage()"
+          style="padding:.6rem 1.1rem;background:var(--primary);color:#fff;border:none;border-radius:.5rem;font-size:.82rem;font-weight:600;cursor:pointer;font-family:var(--font);white-space:nowrap;transition:background .15s;flex-shrink:0"
+          onmouseover="this.style.background='#3d7d88'" onmouseout="this.style.background='var(--primary)'">
+          ➤ Send
+        </button>
+      </div>
+      <div style="font-size:.7rem;color:var(--faint);text-align:center;padding:.5rem 1.25rem .75rem;border-top:1px solid var(--divider)">
+        💡 Answers are grounded only in this report's data — no outside knowledge
+      </div>
+
+    </div>
+  </div>
+  <!-- ============================================================ -->
+
+<style>
+.arip-chip{padding:.3rem .75rem;background:var(--surface2);border:1px solid var(--border);border-radius:999px;font-size:.72rem;color:var(--muted);cursor:pointer;transition:all .15s;white-space:nowrap;display:inline-block}
+.arip-chip:hover{border-color:var(--primary);color:var(--primary);background:rgba(79,152,163,.08)}
+@keyframes arip-pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes arip-msgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes arip-tdot{0%,100%{transform:translateY(0);opacity:.35}50%{transform:translateY(-4px);opacity:1}}
+
+  /* Citation styles */
+  .cite-style-btn{padding:.3rem .75rem;background:var(--surface2);border:1px solid var(--border);border-radius:.4rem;font-size:.78rem;font-weight:600;color:var(--muted);cursor:pointer;font-family:var(--font);transition:all .15s}
+  .cite-style-btn:hover{border-color:var(--primary);color:var(--primary)}
+  .active-cite{background:rgba(79,152,163,.15);border-color:var(--primary)!important;color:var(--primary)!important}
+  .cite-row{display:flex;align-items:flex-start;gap:.6rem;padding:.6rem .75rem;background:var(--surface2);border:1px solid var(--border);border-radius:.5rem;font-size:.8rem;color:var(--muted);line-height:1.6;transition:border-color .15s}
+  .cite-row:hover{border-color:var(--border)}
+  .cite-num{color:var(--primary);font-weight:700;flex-shrink:0;font-size:.75rem;min-width:22px;padding-top:.1rem}
+  .cite-text{flex:1; word-break:break-all; overflow-wrap:anywhere;}
+  .cite-copy-btn{flex-shrink:0;padding:.2rem .5rem;background:none;border:1px solid var(--border);border-radius:.35rem;font-size:.7rem;color:var(--muted);cursor:pointer;font-family:var(--font);transition:all .15s;white-space:nowrap}
+  .cite-copy-btn:hover{border-color:var(--primary);color:var(--primary)}
+
+</style>
+
+<script>
+(function(){
+  const TASK_ID = "{{ task.get('id', '') }}";
+  let chatHistory = [];
+  let isChatLoading = false;
+
+  // Set topic in welcome message
+  window.addEventListener('load', function(){
+    const topic = "{{ task.get('topic', '') | e }}";
+    const lbl = document.getElementById('chatTopicLabel');
+    if(lbl && topic) lbl.textContent = topic;
+  });
+
+  function getTime(){
+    return new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  }
+
+  function appendMsg(role, text){
+    const wrap = document.getElementById('chatMessages');
+    const div  = document.createElement('div');
+    div.style.cssText = 'display:flex;gap:.65rem;align-items:flex-start;animation:arip-msgIn .3s ease';
+    if(role === 'user') div.style.flexDirection = 'row-reverse';
+
+    const html = text
+      .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+      .replace(/\n/g,'<br>');
+
+    const isAI    = role === 'ai';
+    const avatarStyle = isAI
+      ? 'background:linear-gradient(135deg,var(--primary),#3d7d88);color:#fff'
+      : 'background:var(--surface2);color:var(--muted);border:1px solid var(--border)';
+    const bubbleBg     = isAI ? 'var(--surface2)' : 'rgba(79,152,163,.16)';
+    const bubbleBorder = isAI ? '1px solid var(--border)' : '1px solid rgba(79,152,163,.3)';
+    const bubbleRadius = isAI ? '.65rem .65rem .65rem .15rem' : '.65rem .65rem .15rem .65rem';
+    const timeAlign    = isAI ? '' : 'text-align:right';
+
+    div.innerHTML = `
+      <div style="width:26px;height:26px;border-radius:50%;${avatarStyle};display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:600;flex-shrink:0">${isAI ? '🤖' : 'You'}</div>
+      <div style="max-width:82%">
+        <div style="background:${bubbleBg};border:${bubbleBorder};border-radius:${bubbleRadius};padding:.65rem .9rem;font-size:.83rem;line-height:1.65;color:var(--text)">${html}</div>
+        <span style="font-size:.65rem;color:var(--faint);margin-top:.3rem;display:block;${timeAlign}">${getTime()}</span>
+      </div>`;
+    wrap.appendChild(div);
+    wrap.scrollTop = wrap.scrollHeight;
+  }
+
+  function showTyping(){
+    const wrap = document.getElementById('chatMessages');
+    const div  = document.createElement('div');
+    div.id = 'arip-typing';
+    div.style.cssText = 'display:flex;gap:.65rem;align-items:flex-start';
+    div.innerHTML = `
+      <div style="width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--primary),#3d7d88);color:#fff;display:flex;align-items:center;justify-content:center;font-size:.75rem;flex-shrink:0">🤖</div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:.65rem;border-top-left-radius:.15rem;padding:.65rem .9rem;display:flex;gap:5px;align-items:center">
+        <div style="width:6px;height:6px;border-radius:50%;background:var(--muted);animation:arip-tdot 1.2s 0s ease-in-out infinite"></div>
+        <div style="width:6px;height:6px;border-radius:50%;background:var(--muted);animation:arip-tdot 1.2s .2s ease-in-out infinite"></div>
+        <div style="width:6px;height:6px;border-radius:50%;background:var(--muted);animation:arip-tdot 1.2s .4s ease-in-out infinite"></div>
+      </div>`;
+    wrap.appendChild(div);
+    wrap.scrollTop = wrap.scrollHeight;
+  }
+
+  function setLoading(val){
+    isChatLoading = val;
+    const btn = document.getElementById('chatSendBtn');
+    const inp = document.getElementById('chatInput');
+    btn.disabled = val;
+    inp.disabled  = val;
+    btn.textContent = val ? '...' : '➤ Send';
+    btn.style.background = val ? 'var(--faint)' : 'var(--primary)';
+  }
+
+  window.sendChatMessage = async function(){
+    if(isChatLoading) return;
+    const inp      = document.getElementById('chatInput');
+    const question = inp.value.trim();
+    if(!question) return;
+
+    document.getElementById('chatSuggestions').style.display = 'none';
+    inp.value = ''; inp.style.height = 'auto';
+    appendMsg('user', question);
+    chatHistory.push({role:'user', content:question});
+    setLoading(true);
+    showTyping();
+
+    try{
+      const res  = await fetch('/report/' + TASK_ID + '/chat', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({question: question, history: chatHistory.slice(-8)})
+      });
+      const data = await res.json();
+      document.getElementById('arip-typing')?.remove();
+      if(data.error){
+        appendMsg('ai', '⚠️ Sorry, something went wrong: ' + data.error);
+      } else {
+        appendMsg('ai', data.answer);
+        chatHistory.push({role:'assistant', content:data.answer});
+      }
+    } catch(e){
+      document.getElementById('arip-typing')?.remove();
+      appendMsg('ai', '⚠️ Network error. Make sure Flask is running.');
+    }
+    setLoading(false);
+  };
+
+  window.sendSuggestion = function(el){
+    const inp = document.getElementById('chatInput');
+    inp.value = el.textContent.replace(/^[^\w]+/, '').trim();
+    sendChatMessage();
+  };
+
+  window.handleChatKey = function(e){
+    if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendChatMessage(); }
+  };
+})();
+</script>
+
+</body>
+</html>
